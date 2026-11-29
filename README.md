@@ -5,6 +5,7 @@
 <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&amp;size=19&amp;duration=2800&amp;pause=1000&amp;color=5EEAD4&amp;center=true&amp;vCenter=true&amp;width=750&amp;lines=Embedded+Systems+%26+Motion+Control;Web+%26+Desktop+Development;From+Hardware+to+Software" alt="Engineering interests" />
 
 [![GitHub](https://img.shields.io/badge/GitHub-saidnuman-142838?style=for-the-badge&logo=github&logoColor=5EEAD4)](https://github.com/saidnuman)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/saidnuman%C3%A7al%C4%B1%C5%9Fkan/)
 ![Profile views](https://komarev.com/ghpvc/?username=saidnuman&style=for-the-badge&color=0f766e&label=PROFILE+VIEWS)
 
 </div>
