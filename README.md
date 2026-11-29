@@ -34,6 +34,12 @@ I build and explore projects at the intersection of embedded systems, motion con
 
 <!-- PROJECTS:END -->
 
+<div align="center">
+
+<img src="./assets/robot-pingpong.gif" width="100%" alt="Two robot arms playing table tennis in a monochrome animated strip" />
+
+</div>
+
 ## Technology landscape
 
 <div align="center">
