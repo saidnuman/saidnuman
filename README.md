@@ -24,12 +24,12 @@ I build and explore projects at the intersection of embedded systems, motion con
 
 <!-- PROJECTS:START -->
 
-| Project | Engineering focus | Language |
+| Project | Engineering focus | Languages |
 | :--- | :--- | :--- |
-| [Arduino](https://github.com/saidnuman/Arduino) | Motor control, encoder feedback and embedded experiments | C++ |
-| [ck-web](https://github.com/saidnuman/ck-web) | Web application with frontend and backend components | HTML |
-| [web](https://github.com/saidnuman/web) | Interactive photo and video layouts | JavaScript |
-| [Workspace](https://github.com/saidnuman/Workspace) | Application and utility development | C# |
+| [**ck-web**](https://github.com/saidnuman/ck-web) | Web application with frontend and backend components. | HTML, C#, JavaScript, CSS |
+| [**web**](https://github.com/saidnuman/web) | Interactive photo and video layouts. | JavaScript, CSS, HTML |
+| [**Arduino**](https://github.com/saidnuman/Arduino) | Stepper motor control, AS5600 encoder feedback and embedded experiments. | C++ |
+| [**Workspace**](https://github.com/saidnuman/Workspace) | Desktop applications and utility development. | C#, HTML, JavaScript, CSS |
 
 <!-- PROJECTS:END -->
 
@@ -45,7 +45,13 @@ I build and explore projects at the intersection of embedded systems, motion con
 
 <!-- DASHBOARD:START -->
 
-Public project analytics will appear here after the first automated refresh.
+<div align="center">
+
+<img src="./assets/dashboard.svg" width="100%" alt="Automatically updated public project statistics, commit activity and language distribution" />
+
+<sub>Refreshed every six hours · <a href="https://github.com/saidnuman?tab=repositories">Browse repositories</a> · <a href="https://github.com/saidnuman">GitHub contributions</a></sub>
+
+</div>
 
 <!-- DASHBOARD:END -->
 
