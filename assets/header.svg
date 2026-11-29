@@ -1,1 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="230" viewBox="0 0 1000 230"><defs><linearGradient id="bg"><stop stop-color="#081321"/><stop offset="1" stop-color="#142838"/></linearGradient><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#54708a" stroke-opacity=".18"/></pattern></defs><rect width="1000" height="230" rx="14" fill="url(#bg)"/><rect width="1000" height="230" rx="14" fill="url(#grid)"/><g fill="none" stroke="#5eead4" stroke-width="1.5"><path d="M24 75V24H155M845 24H976V75M24 155V206H155M845 206H976V155"/><path d="M24 115H90L120 85H177M976 115H910L880 145H823"/></g><g text-anchor="middle" font-family="monospace"><text x="500" y="45" font-size="13" letter-spacing="4" fill="#9ab2c7">ENGINEERING PORTFOLIO</text><text x="500" y="107" font-size="52" font-weight="bold" fill="#f1f5f9">saidnuman</text><text x="500" y="146" font-size="19" fill="#5eead4">EMBEDDED SYSTEMS / SOFTWARE DEVELOPMENT</text><text x="500" y="185" font-size="12" letter-spacing="3" fill="#9ab2c7">DESIGN · DEVELOP · TEST · ITERATE</text></g><circle cx="177" cy="85" r="4" fill="#5eead4"><animate attributeName="opacity" values=".2;1;.2" dur="3s" repeatCount="indefinite"/></circle><circle cx="823" cy="145" r="4" fill="#60a5fa"><animate attributeName="opacity" values="1;.2;1" dur="3s" repeatCount="indefinite"/></circle></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="230" viewBox="0 0 1000 230"><defs><linearGradient id="bg"><stop stop-color="#081321"/><stop offset="1" stop-color="#142838"/></linearGradient><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#54708a" stroke-opacity=".18"/></pattern></defs><rect width="1000" height="230" rx="14" fill="url(#bg)"/><rect width="1000" height="230" rx="14" fill="url(#grid)"/><g fill="none" stroke="#5eead4" stroke-width="1.5"><path d="M24 75V24H155M845 24H976V75M24 155V206H155M845 206H976V155"/><path d="M24 115H43M976 115H957" opacity=".4"/></g><g text-anchor="middle" font-family="monospace"><text x="500" y="45" font-size="13" letter-spacing="4" fill="#9ab2c7">ENGINEERING PORTFOLIO</text><text x="500" y="107" font-size="52" font-weight="bold" fill="#f1f5f9">saidnuman</text><text x="500" y="146" font-size="17" fill="#5eead4">EMBEDDED SYSTEMS / SOFTWARE DEVELOPMENT</text><text x="500" y="185" font-size="12" letter-spacing="3" fill="#9ab2c7">DESIGN · DEVELOP · TEST · ITERATE</text></g><g id="robot-arm" transform="translate(108 179)" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="0" cy="17" rx="69" ry="7" fill="#081321" opacity=".7"/>
+<path d="M-39 13H39L30 2H-30Z" fill="#263e50" stroke="#5e8195" stroke-width="1.5"/>
+<rect x="-19" y="-8" width="38" height="12" rx="4" fill="#152b3c" stroke="#5eead4"/>
+<g transform="translate(0 -8)">
+<g><animateTransform attributeName="transform" type="rotate" values="-10;9;-10" dur="7s" repeatCount="indefinite"/>
+<path d="M0 0L-17 -48" stroke="#7295ab" stroke-width="16"/><path d="M0 0L-17 -48" stroke="#203a4d" stroke-width="11"/><path d="M-2 -6L-15 -41" stroke="#5eead4" stroke-width="2"/>
+<circle cx="0" cy="0" r="10" fill="#122737" stroke="#77a7ba" stroke-width="2"/>
+<circle cx="0" cy="0" r="3" fill="#5eead4"/>
+<g transform="translate(-17 -48)">
+<g><animateTransform attributeName="transform" type="rotate" values="0;-20;0" dur="7s" repeatCount="indefinite"/>
+<path d="M0 0L37 -27" stroke="#7295ab" stroke-width="13"/><path d="M0 0L37 -27" stroke="#203a4d" stroke-width="8"/><path d="M6 -4L31 -23" stroke="#5eead4" stroke-width="1.5"/>
+<circle r="9" fill="#152b3c" stroke="#7da2b7" stroke-width="2"/><circle r="3" fill="#5eead4"/>
+<g transform="translate(37 -27)">
+<g><animateTransform attributeName="transform" type="rotate" values="-8;25;-8" dur="7s" repeatCount="indefinite"/>
+<circle r="7" fill="#172e40" stroke="#7da2b7" stroke-width="2"/>
+<path d="M0 0L14 0" stroke="#8eaaba" stroke-width="8"/>
+<g transform="translate(14 0)"><g><animateTransform attributeName="transform" type="rotate" values="15;-15;15" dur="7s" repeatCount="indefinite"/>
+<circle r="5" fill="#203b4e" stroke="#5eead4"/><path d="M2 0H10" stroke="#8eaaba" stroke-width="6"/>
+<g transform="translate(10 0)"><g><animateTransform attributeName="transform" type="rotate" values="0;20;0" dur="7s" repeatCount="indefinite"/><rect x="-3" y="-5" width="7" height="10" rx="2" fill="#29485c" stroke="#5eead4"/><path d="M4 -4L10 -7L15 -5M4 4L10 7L15 5" fill="none" stroke="#b2d3df" stroke-width="2"/></g></g>
+</g></g></g></g></g></g></g></g>
+<text x="0" y="34" fill="#8faebf" text-anchor="middle" font-size="8" font-family="monospace" letter-spacing="1.5">ROBOTICS</text>
+</g>
+<g transform="translate(894 116)">
+<g><animateTransform attributeName="transform" type="translate" values="-9 3;8 -9;-9 3" dur="6s" repeatCount="indefinite"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M-10 -4L-37 -19M10 -4L37 -19M-10 6L-35 19M10 6L35 19" stroke="#8aa8bd" stroke-width="5"/>
+<path d="M-10 -4L-37 -19M10 -4L37 -19M-10 6L-35 19M10 6L35 19" stroke="#25475b" stroke-width="2"/>
+<g transform="translate(-37 -19)"><ellipse rx="18" ry="6" fill="#60a5fa" fill-opacity=".10" stroke="#6ca2ba" stroke-opacity=".7" stroke-width="1"/><g><animateTransform attributeName="transform" type="scale" values="1 1;.18 1;1 1" dur=".20s" repeatCount="indefinite" begin="0s"/><path d="M-15 0H15" stroke="#c3e8ef" stroke-width="2.5"/></g><circle r="3.5" fill="#203b4e" stroke="#5eead4" stroke-width="1"/></g><g transform="translate(37 -19)"><ellipse rx="18" ry="6" fill="#60a5fa" fill-opacity=".10" stroke="#6ca2ba" stroke-opacity=".7" stroke-width="1"/><g><animateTransform attributeName="transform" type="scale" values="1 1;.18 1;1 1" dur=".20s" repeatCount="indefinite" begin="0.04s"/><path d="M-15 0H15" stroke="#c3e8ef" stroke-width="2.5"/></g><circle r="3.5" fill="#203b4e" stroke="#5eead4" stroke-width="1"/></g><g transform="translate(-35 19)"><ellipse rx="18" ry="6" fill="#60a5fa" fill-opacity=".10" stroke="#6ca2ba" stroke-opacity=".7" stroke-width="1"/><g><animateTransform attributeName="transform" type="scale" values="1 1;.18 1;1 1" dur=".20s" repeatCount="indefinite" begin="0.08s"/><path d="M-15 0H15" stroke="#c3e8ef" stroke-width="2.5"/></g><circle r="3.5" fill="#203b4e" stroke="#5eead4" stroke-width="1"/></g><g transform="translate(35 19)"><ellipse rx="18" ry="6" fill="#60a5fa" fill-opacity=".10" stroke="#6ca2ba" stroke-opacity=".7" stroke-width="1"/><g><animateTransform attributeName="transform" type="scale" values="1 1;.18 1;1 1" dur=".20s" repeatCount="indefinite" begin="0.12s"/><path d="M-15 0H15" stroke="#c3e8ef" stroke-width="2.5"/></g><circle r="3.5" fill="#203b4e" stroke="#5eead4" stroke-width="1"/></g>
+<path d="M-14 -8L0 -14L14 -8L16 6L0 13L-16 6Z" fill="#29495f" stroke="#9bc2d3" stroke-width="1.4"/>
+<path d="M-6 -6H6L9 4H-9Z" fill="#0a1725" stroke="#5eead4" stroke-width="1"/>
+<circle cx="0" cy="8" r="2" fill="#5eead4"><animate attributeName="opacity" values=".2;1;.2" dur="1.5s" repeatCount="indefinite"/></circle>
+</g></g>
+<path d="M-34 44H34" stroke="#5eead4" stroke-dasharray="3 5" opacity=".4"/>
+<text x="0" y="57" fill="#8faebf" text-anchor="middle" font-size="8" font-family="monospace" letter-spacing="1.5">UAV SYSTEMS</text>
+</g></svg>
