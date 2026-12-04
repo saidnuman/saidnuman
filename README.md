@@ -9,9 +9,9 @@
 </picture>
 
 <p align="center">
-  <a href="https://github.com/saidnuman"><img align="middle" src="https://img.shields.io/badge/GitHub-saidnuman-142838?style=for-the-badge&amp;logo=github&amp;logoColor=5EEAD4" alt="GitHub"></a>
   <a href="https://www.linkedin.com/in/saidnuman%C3%A7al%C4%B1%C5%9Fkan/"><img align="middle" src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&amp;logo=linkedin&amp;logoColor=white" alt="LinkedIn"></a>
   <a href="https://github.com/saidnuman"><img align="middle" src="./assets/engineering-mascot.webp" width="198" alt="Waving mascot — Said Numan’s GitHub profile"></a>
+  <a href="https://github.com/saidnuman"><img align="middle" src="https://img.shields.io/badge/GitHub-saidnuman-142838?style=for-the-badge&amp;logo=github&amp;logoColor=5EEAD4" alt="GitHub"></a>
 </p>
 
 </div>
