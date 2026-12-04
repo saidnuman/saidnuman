@@ -1,20 +1,18 @@
 <div align="center">
 
-<img src="./assets/header.svg" width="100%" alt="saidnuman — Robotics, CAD design and motion control" />
+<picture>
+  <img src="./assets/header.svg" width="100%" alt="saidnuman — Robotics, CAD design and motion control" />
+</picture>
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&amp;size=19&amp;duration=2800&amp;pause=1000&amp;color=5EEAD4&amp;center=true&amp;vCenter=true&amp;width=750&amp;lines=Robotics+%26+CAD+Design;Mechanical+Design+%26+Motion+Control;6-Axis+Robot+Arm" alt="Engineering interests" />
+<picture>
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&amp;size=19&amp;duration=2800&amp;pause=1000&amp;color=5EEAD4&amp;center=true&amp;vCenter=true&amp;width=750&amp;lines=Robotics+%26+CAD+Design;Mechanical+Design+%26+Motion+Control;6-Axis+Robot+Arm" alt="Engineering interests" />
+</picture>
 
-<table width="100%">
-  <tr>
-    <td width="65%" align="center" valign="middle">
-      <a href="https://github.com/saidnuman"><img src="https://img.shields.io/badge/GitHub-saidnuman-142838?style=for-the-badge&amp;logo=github&amp;logoColor=5EEAD4" alt="GitHub"></a>
-      <a href="https://www.linkedin.com/in/saidnuman%C3%A7al%C4%B1%C5%9Fkan/"><img src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&amp;logo=linkedin&amp;logoColor=white" alt="LinkedIn"></a>
-    </td>
-    <td width="35%" align="center" valign="middle">
-      <img src="./assets/engineering-mascot.webp" width="224" alt="Waving profile mascot">
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <a href="https://github.com/saidnuman"><img align="middle" src="https://img.shields.io/badge/GitHub-saidnuman-142838?style=for-the-badge&amp;logo=github&amp;logoColor=5EEAD4" alt="GitHub"></a>
+  <a href="https://www.linkedin.com/in/saidnuman%C3%A7al%C4%B1%C5%9Fkan/"><img align="middle" src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&amp;logo=linkedin&amp;logoColor=white" alt="LinkedIn"></a>
+  <a href="https://github.com/saidnuman"><img align="middle" src="./assets/engineering-mascot.webp" width="198" alt="Waving mascot — Said Numan’s GitHub profile"></a>
+</p>
 
 </div>
 
@@ -51,7 +49,9 @@ I build and explore projects in robotics, CAD and motion control. My projects sp
 
 <div align="center">
 
-<img src="./assets/robot-pingpong.gif" width="100%" alt="Two robot arms playing table tennis in a monochrome animated strip" />
+<picture>
+  <img src="./assets/robot-pingpong.gif" width="100%" alt="Two robot arms playing table tennis in a monochrome animated strip" />
+</picture>
 
 </div>
 
@@ -59,7 +59,9 @@ I build and explore projects in robotics, CAD and motion control. My projects sp
 
 <div align="center">
 
-<img src="https://skillicons.dev/icons?i=arduino,cpp,cs,dotnet,html,css,js,git,github,vscode&amp;theme=dark" alt="Technologies" />
+<picture>
+  <img src="https://skillicons.dev/icons?i=arduino,cpp,cs,dotnet,html,css,js,git,github,vscode&amp;theme=dark" alt="Technologies" />
+</picture>
 
 </div>
 
