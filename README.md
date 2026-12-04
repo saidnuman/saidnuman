@@ -1,18 +1,24 @@
 <div align="center">
 
-<img src="./assets/header.svg" width="100%" alt="saidnuman — Embedded systems and software development" />
+<img src="./assets/header.svg" width="100%" alt="saidnuman — Robotics, CAD design and motion control" />
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&amp;size=19&amp;duration=2800&amp;pause=1000&amp;color=5EEAD4&amp;center=true&amp;vCenter=true&amp;width=750&amp;lines=Embedded+Systems+%26+Motion+Control;Web+%26+Desktop+Development;From+Hardware+to+Software" alt="Engineering interests" />
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&amp;size=19&amp;duration=2800&amp;pause=1000&amp;color=5EEAD4&amp;center=true&amp;vCenter=true&amp;width=750&amp;lines=Robotics+%26+CAD+Design;Mechanical+Design+%26+Motion+Control;6-Axis+Robot+Arm" alt="Engineering interests" />
 
 [![GitHub](https://img.shields.io/badge/GitHub-saidnuman-142838?style=for-the-badge&logo=github&logoColor=5EEAD4)](https://github.com/saidnuman)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/saidnuman%C3%A7al%C4%B1%C5%9Fkan/)
-![Profile views](https://komarev.com/ghpvc/?username=saidnuman&style=for-the-badge&color=0f766e&label=PROFILE+VIEWS)
 
 </div>
 
+## Robotics & CAD Design
+
+| Project | Design work |
+| :--- | :--- |
+| **6-axis robot arm** | Mechanical design, motor control and a web interface for the arm. |
+| **1:26 cycloidal reducer** | Reworked the arm's transmission after the original 1:8 design fell short on torque. |
+
 ## Engineering focus
 
-I build and explore projects at the intersection of embedded systems, motion control and software development, with an interest in connecting hardware to practical software applications.
+I build and explore projects in robotics, CAD and motion control. My projects span mechanical design, embedded control and software interfaces.
 
 | Domain | Project experience |
 | :--- | :--- |
@@ -48,19 +54,19 @@ I build and explore projects at the intersection of embedded systems, motion con
 
 </div>
 
-## Development dashboard
+## Contribution Arcade
 
-<!-- DASHBOARD:START -->
+[![Contribution Arcade preview](./assets/contribution-arcade.svg)](https://saidnuman.github.io/saidnuman/)
 
-<div align="center">
+[Play Contribution Arcade](https://saidnuman.github.io/saidnuman/) · Clear empty days and keep the contribution days lit.
 
-<img src="./assets/dashboard.svg" width="100%" alt="Automatically updated public project statistics, commit activity and language distribution" />
+<!-- VISITORS:START -->
+<!-- VISITORS:END -->
 
-<sub>Refreshed every six hours · <a href="https://github.com/saidnuman?tab=repositories">Browse repositories</a> · <a href="https://github.com/saidnuman">GitHub contributions</a></sub>
+## Contribution activity
 
-</div>
+[![Breakdown of commits, issues, pull requests and code reviews](./assets/contribution-activity.svg)](https://github.com/saidnuman#contribution-activity)
 
-<!-- DASHBOARD:END -->
 
 <div align="center">
 
