@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS arcade_visitors (
+  id TEXT PRIMARY KEY
+);
