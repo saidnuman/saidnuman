@@ -1,23 +1,18 @@
 """Render an arcade preview and activity chart from GitHub's contribution data."""
+from collections import deque
 from datetime import timedelta
 from html import escape
 import json
 import os
+from random import Random
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-KINDS = ("Commits", "Issues", "Pull requests", "Code review")
-FIELDS = ("totalCommitContributions", "totalIssueContributions",
-          "totalPullRequestContributions", "totalPullRequestReviewContributions")
 LEVELS = ("#25334b", "#14564e", "#147d70", "#23b29d", "#69eac7")
 QUERY = """
 query($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
-      totalCommitContributions
-      totalIssueContributions
-      totalPullRequestContributions
-      totalPullRequestReviewContributions
       contributionCalendar {
         weeks {
           contributionDays { date contributionCount contributionLevel weekday }
@@ -59,45 +54,78 @@ def text(x, y, value, size=15, align="start"):
             f'fill="#d6e2ef">{escape(str(value))}</text>')
 
 
-def activity_chart(path, totals):
-    total = sum(totals)
-    shares = [value / total if total else 0 for value in totals]
-    content = text(24, 34, "CONTRIBUTION ACTIVITY", 18)
-    content += '<path d="M218 156H542 M380 74V238" stroke="#375748" stroke-width="2"/>'
-    for name, value, share, (dx, dy) in zip(
-        KINDS, totals, shares, ((-162, 0), (162, 0), (0, 82), (0, -82))
-    ):
-        x, y = 380 + dx * share, 156 + dy * share
-        if share:
-            content += (f'<path d="M380 156L{x} {y}" stroke="#46cf93" stroke-width="3"/>'
-                        f'<circle cx="{x}" cy="{y}" r="4" fill="#a8facc"/>')
-        lx, ly = 380 + dx * 1.32, 156 + dy * 1.27
-        content += text(lx, ly - 3, name, 14, "middle")
-        content += text(lx, ly + 15, f"{share:.1%} · {value}", 12, "middle")
-    write_svg(path, 760, 285, "Contribution activity by type", content)
+def firing_route(cells, seed):
+    rows = [deque() for _ in range(7)]
+    for col, row, count, _ in sorted(cells):
+        if count == 0:
+            rows[row].append(col)
+    random = Random(seed)
+    row = 3
+    time = .45
+    while any(rows):
+        available = [candidate for candidate, targets in enumerate(rows) if targets]
+        nearby = [candidate for candidate in available if 0 < abs(candidate - row) <= 2]
+        if nearby:
+            available = nearby
+        elif row in available:
+            available = [row]
+        target = random.choice(available)
+        time += .045 * abs(target - row)
+        row = target
+        for _ in range(random.randint(2, 4)):
+            if not rows[row]:
+                break
+            yield time, row, rows[row].popleft()
+            time += .05
 
 
-def arcade_preview(path, cells):
+def arcade_preview(path, cells, seed):
     content = text(24, 34, "CONTRIBUTION ARCADE", 18)
     content += text(976, 34, "PLAY →", 15, "end")
     content += text(24, 222, "Clear empty days · Keep contribution days lit", 13)
+    route = list(firing_route(cells, seed))
+    hits = {}
+    motion = [(0, 3)]
+    previous_shot = 0
+    projectiles = []
+    for fired, row, col in route:
+        if row != motion[-1][1]:
+            motion.append((max(previous_shot, fired - .045 * abs(row - motion[-1][1])), motion[-1][1]))
+            motion.append((fired, row))
+        previous_shot = fired
+        x, y = 79 + col * 16, 69.5 + row * 19
+        flight = (x - 58) / 760
+        hits[col, row] = fired + flight
+        projectiles.append(
+            f'<path class="bolt" d="M50 {y}h8" stroke="#d7fffd" stroke-width="2" opacity="0">'
+            f'<set attributeName="opacity" to="1" begin="{fired:.3f}s" dur="{flight:.3f}s"/>'
+            f'<animateTransform attributeName="transform" type="translate" from="0 0" to="{x - 58} 0" '
+            f'begin="{fired:.3f}s" dur="{flight:.3f}s"/></path>'
+        )
     for col, row, count, level in cells:
         x, y = 79 + col * 16, 63 + row * 19
-        hit = "" if count else (
-            f'<animate attributeName="opacity" from="1" to=".1" '
-            f'begin="{0.65 + row * 0.4 + col * .031:.3f}s" dur=".22s" fill="freeze"/>'
+        hit = hits.get((col, row))
+        shatter = "" if hit is None else (
+            f'<set attributeName="opacity" to="0" begin="{hit:.3f}s" fill="freeze"/>'
         )
         content += (f'<rect x="{x}" y="{y}" width="12" height="13" rx="2" '
-                    f'fill="{LEVELS[level]}">{hit}</rect>')
-    for row in range(7):
-        y = 69.5 + row * 19
-        start = 0.6 + row * .4
-        content += (f'<rect x="58" y="{y}" width="14" height="2" fill="#d7fffd" opacity="0">'
-                    f'<set attributeName="opacity" to="1" begin="{start}s" dur="1.7s"/>'
-                    f'<animate attributeName="x" from="58" to="939" begin="{start}s" dur="1.7s"/></rect>')
-    content += ('<path d="M22 60L53 69L22 78L29 69Z" fill="#75e3db">'
-                '<animateTransform attributeName="transform" type="translate" '
-                'from="0 0" to="0 114" begin=".6s" dur="2.4s" fill="freeze"/></path>')
+                    f'fill="{LEVELS[level]}">{shatter}</rect>')
+        if hit is not None:
+            content += (
+                f'<path d="M{x} {y+1}l3 3m3 2l3 -3m2 8l3 2" stroke="#92aaa8" opacity="0">'
+                f'<animate attributeName="opacity" values=".9;0" begin="{hit:.3f}s" dur=".16s"/></path>'
+            )
+    if len(motion) > 1:
+        duration = motion[-1][0] + .1
+        motion.append((duration, motion[-1][1]))
+        times = ";".join(f"{when / duration:.6f}" for when, _ in motion)
+        values = ";".join(f"0 {row * 19}" for _, row in motion)
+        ship = (f'<animateTransform attributeName="transform" type="translate" values="{values}" '
+                f'keyTimes="{times}" dur="{duration:.3f}s" fill="freeze"/>')
+    else:
+        ship = '<set attributeName="transform" to="translate(0 57)"/>'
+    content += "".join(projectiles)
+    content += f'<path d="M22 60L53 69L22 78L29 69Z" fill="#75e3db">{ship}</path>'
     write_svg(path, 1000, 244, "Contribution Arcade preview", content)
 
 
@@ -119,8 +147,7 @@ def generate(root, login, start, today):
         raise RuntimeError("ARCADE_COUNTER_URL must use HTTPS")
     payload = {"asOf": str(today), "cells": cells, "counterUrl": counter_url}
     (root / "docs" / "contributions.json").write_text(json.dumps(payload) + "\n", encoding="utf-8")
-    arcade_preview(root / "assets" / "contribution-arcade.svg", cells)
-    activity_chart(root / "assets" / "contribution-activity.svg", [result[field] for field in FIELDS])
+    arcade_preview(root / "assets" / "contribution-arcade.svg", cells, str(today))
     badge = root / "assets" / "arcade-visitors.svg"
     if counter_url:
         try:
