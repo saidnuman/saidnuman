@@ -56,18 +56,13 @@ I build and explore projects in robotics, CAD and motion control. My projects sp
 
 ## Contribution Arcade
 
-[![Contribution Arcade preview](./assets/contribution-arcade.svg)](https://saidnuman.github.io/saidnuman/)
+<a href="https://saidnuman.github.io/saidnuman/"><img src="./assets/contribution-arcade.svg" width="100%" loading="lazy" alt="Contribution Arcade preview"></a>
 
 [Play Contribution Arcade](https://saidnuman.github.io/saidnuman/) · Clear empty days and keep the contribution days lit.
 
 <!-- VISITORS:START -->
 
 <!-- VISITORS:END -->
-
-## Contribution activity
-
-[![Breakdown of commits, issues, pull requests and code reviews](./assets/contribution-activity.svg)](https://github.com/saidnuman#contribution-activity)
-
 
 <div align="center">
 
