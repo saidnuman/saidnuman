@@ -1,0 +1,11 @@
+name = "saidnuman-arcade-counter"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ARCADE_ORIGIN = "https://saidnuman.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "saidnuman-arcade-visitors"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
