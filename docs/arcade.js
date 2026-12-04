@@ -3,7 +3,6 @@ const ctx = canvas.getContext("2d");
 const status = document.querySelector("#status");
 const start = document.querySelector("#start");
 const visitors = document.querySelector("#visitors");
-const roundKey = "saidnuman.arcade.round";
 const palette = ["#25334b", "#14564e", "#147d70", "#23b29d", "#69eac7"];
 const rowY = row => 29 + row * 29;
 const columnX = col => 66 + col * 16;
@@ -61,6 +60,7 @@ function frame(now) {
   if (!remaining) {
     running = false;
     status.textContent = `Sector cleared. ${cleared} empty squares removed.`;
+    start.textContent = "Play again";
   }
   draw();
   if (running) requestAnimationFrame(frame);
@@ -78,13 +78,20 @@ function fire() {
 }
 
 start.addEventListener("click", () => {
-  if (sessionStorage.getItem(roundKey) || !remaining) return;
-  sessionStorage.setItem(roundKey, "started");
-  start.disabled = true;
+  if (!cells.some(cell => cell.count === 0)) return;
+  const wasRunning = running;
+  for (const cell of cells) cell.destroyed = false;
+  shots = [];
+  row = 3;
+  cleared = 0;
+  remaining = cells.filter(cell => cell.count === 0).length;
+  lastShot = -Infinity;
+  start.textContent = "Restart round";
   running = true;
   previousFrame = performance.now();
   status.textContent = "Round in progress";
-  requestAnimationFrame(frame);
+  draw();
+  if (!wasRunning) requestAnimationFrame(frame);
 });
 
 for (const button of document.querySelectorAll("[data-move]")) {
@@ -136,10 +143,9 @@ async function load() {
     x: columnX(col), y: rowY(row), row, count, level, destroyed: false,
   }));
   remaining = cells.filter(cell => cell.count === 0).length;
-  const played = sessionStorage.getItem(roundKey);
-  start.disabled = Boolean(played || !remaining);
-  status.textContent = played ? "This tab has already started its round."
-    : remaining ? `Calendar updated ${asOf}. ${remaining} empty squares.` : "Every square is an active day.";
+  start.disabled = !remaining;
+  status.textContent = remaining ? `Calendar updated ${asOf}. ${remaining} empty squares.`
+    : "Every square is an active day.";
   draw();
   void countVisit(counterUrl);
 }
