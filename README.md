@@ -50,7 +50,7 @@ I build and explore projects in robotics, CAD and motion control. My projects sp
 <div align="center">
 
 <picture>
-  <img src="./assets/robot-pingpong.gif" width="100%" alt="Two robot arms playing table tennis in a monochrome animated strip" />
+  <img src="./assets/robot-pingpong.svg" width="100%" alt="Two robot arms playing table tennis in a monochrome animated strip" />
 </picture>
 
 </div>

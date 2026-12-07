@@ -1,0 +1,72 @@
+{
+  "canvas": {
+    "width": 900,
+    "height": 130,
+    "background": "#000000",
+    "stroke_color": "#FFFFFF",
+    "accent_color": "#FFFFFF",
+    "corner_radius": 4,
+    "show_hud": true
+  },
+  "animation": {
+    "fps": 25,
+    "trail_points": 8,
+    "trail_dt": 0.018
+  },
+  "table": {
+    "center_x": 450,
+    "width": 370,
+    "top_y": 98,
+    "floor_y": 122,
+    "net_height": 20
+  },
+  "robot": {
+    "left_base_x": 182,
+    "right_base_x": 718,
+    "shoulder_y": 100,
+    "upper_arm_len": 52,
+    "forearm_len": 48,
+    "paddle_offset": 16
+  },
+  "ball": {
+    "radius": 3.2
+  },
+  "shots": [
+    {
+      "from": "left",
+      "duration": 0.92,
+      "bounce_ratio": 0.62,
+      "gravity": 540,
+      "start_pos": [244, 64],
+      "end_pos": [656, 60],
+      "intensity": 1.0
+    },
+    {
+      "from": "right",
+      "duration": 1.12,
+      "bounce_ratio": 0.60,
+      "gravity": 560,
+      "start_pos": [656, 60],
+      "end_pos": [248, 52],
+      "intensity": 0.85
+    },
+    {
+      "from": "left",
+      "duration": 0.76,
+      "bounce_ratio": 0.64,
+      "gravity": 640,
+      "start_pos": [248, 52],
+      "end_pos": [660, 68],
+      "intensity": 1.35
+    },
+    {
+      "from": "right",
+      "duration": 1.00,
+      "bounce_ratio": 0.61,
+      "gravity": 520,
+      "start_pos": [660, 68],
+      "end_pos": [244, 64],
+      "intensity": 0.95
+    }
+  ]
+}
