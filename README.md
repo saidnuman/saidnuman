@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://www.linkedin.com/in/saidnuman%C3%A7al%C4%B1%C5%9Fkan/"><img align="middle" src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&amp;logo=linkedin&amp;logoColor=white" alt="LinkedIn"></a>
-  <a href="[https://github.com/saidnuman](https://github.com/saidnuman/VPet-Turkish)"><img align="middle" src="./assets/VPet-tr.gif" width="198" alt="Waving mascot — Said Numan’s GitHub profile"></a>
+ <a href="https://github.com/saidnuman/VPet-Turkish"><img align="middle" src="./assets/VPet-tr.gif" width="198" alt="Waving mascot — Said Numan’s GitHub profile"></a>
   <a href="[https://github.com/saidnuman](https://github.com/saidnuman/Workspace/tree/main/Mushoku%20App)"><img align="middle" src="https://img.shields.io/badge/GitHub-saidnuman-142838?style=for-the-badge&amp;logo=github&amp;logoColor=5EEAD4" alt="GitHub"></a>
 </p>
 
