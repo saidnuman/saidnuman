@@ -41,6 +41,7 @@ I build and explore projects in robotics, CAD and motion control. My projects sp
 | Project | Engineering focus | Languages |
 | :--- | :--- | :--- |
 | [**ck-web**](https://github.com/saidnuman/ck-web) | Web application with frontend and backend components. | HTML, C#, JavaScript, CSS |
+| [**VPet-Turkish**](https://github.com/saidnuman/VPet-Turkish) | Community Turkish (tr) localization mod for VPet-Simulator | Not detected yet |
 | [**Workspace**](https://github.com/saidnuman/Workspace) | Desktop applications and utility development. | HTML, JavaScript, CSS, C# |
 | [**Arduino**](https://github.com/saidnuman/Arduino) | Stepper motor control, AS5600 encoder feedback and embedded experiments. | C++ |
 
