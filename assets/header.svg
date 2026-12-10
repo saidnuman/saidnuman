@@ -19,7 +19,7 @@
 <circle r="5" fill="#203b4e" stroke="#5eead4"/><path d="M2 0H10" stroke="#8eaaba" stroke-width="6"/>
 <g transform="translate(10 0)"><g><animateTransform attributeName="transform" type="rotate" values="0;20;0" dur="7s" repeatCount="indefinite"/><rect x="-3" y="-5" width="7" height="10" rx="2" fill="#29485c" stroke="#5eead4"/><path d="M4 -4L10 -7L15 -5M4 4L10 7L15 5" fill="none" stroke="#b2d3df" stroke-width="2"/></g></g>
 </g></g></g></g></g></g></g></g>
-<text x="0" y="34" fill="#8faebf" text-anchor="middle" font-size="8" font-family="monospace" letter-spacing="1.5">ROBOTICS</text>
+
 </g>
 <g transform="translate(894 116)">
 <g><animateTransform attributeName="transform" type="translate" values="-9 3;8 -9;-9 3" dur="6s" repeatCount="indefinite"/>
@@ -32,5 +32,5 @@
 <circle cx="0" cy="8" r="2" fill="#5eead4"><animate attributeName="opacity" values=".2;1;.2" dur="1.5s" repeatCount="indefinite"/></circle>
 </g></g>
 <path d="M-34 44H34" stroke="#5eead4" stroke-dasharray="3 5" opacity=".4"/>
-<text x="0" y="57" fill="#8faebf" text-anchor="middle" font-size="8" font-family="monospace" letter-spacing="1.5">UAV SYSTEMS</text>
+
 </g></svg>
