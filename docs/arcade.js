@@ -1,24 +1,37 @@
-const canvas = document.querySelector("canvas");
+const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
 const statusEl = document.querySelector("#status");
 const startBtn = document.querySelector("#start");
 const visitorsEl = document.querySelector("#visitors");
-const clearedEl = document.querySelector("#hud-cleared");
-const remainingEl = document.querySelector("#hud-remaining");
+const scoreEl = document.querySelector("#hud-score");
 const timeEl = document.querySelector("#hud-time");
 const themeToggleBtn = document.querySelector("#theme-toggle");
 const themeLabelEl = document.querySelector("#theme-label");
+const winBannerEl = document.querySelector("#win-banner");
+const winTitleEl = document.querySelector("#win-title");
+const winSubEl = document.querySelector("#win-sub");
+const winReplayBtn = document.querySelector("#win-replay");
+const shipButtons = [...document.querySelectorAll(".ship-btn")];
 
 const THEME_STORAGE_KEY = "saidnuman.gaming.theme";
-const rowY = row => 32 + row * 32;
-const columnX = col => 74 + col * 16;
+const SHIP_STORAGE_KEY = "saidnuman.gaming.ship";
+
+// Stage geometry (1120 x 320)
+const rowY = row => 42 + row * 39;
+const columnX = col => 192 + col * 17;
+const SHIP_MIN_X = 34;
+const SHIP_MAX_X = 148;
+const FLIGHT_ZONE_X = 174;
+const SHIP_SPEED_X = 240;
+const SHOT_SPEED_X = 780;
+const DROP_SPEED_X = 135;
 
 // Starfield / ambient particle seeds
-const stars = Array.from({ length: 70 }, (_, i) => ({
-  x: (i * 137.5) % canvas.width,
-  y: (i * 89.3) % canvas.height,
+const stars = Array.from({ length: 85 }, (_, i) => ({
+  x: (i * 151.7) % canvas.width,
+  y: (i * 97.3) % canvas.height,
   r: 0.6 + (i % 3) * 0.55,
-  speed: 8 + (i % 4) * 9,
+  speed: 8 + (i % 4) * 10,
   phase: i * 0.7,
 }));
 
@@ -36,166 +49,383 @@ function roundRectPath(c, x, y, w, h, r) {
   c.closePath();
 }
 
-// Modular ship renderers — add new spaceship designs here later
+function drawPolygon(c, cx, cy, r, sides, rotation = 0) {
+  c.beginPath();
+  for (let i = 0; i < sides; i++) {
+    const a = rotation + (Math.PI * 2 * i) / sides;
+    const px = cx + Math.cos(a) * r;
+    const py = cy + Math.sin(a) * r;
+    if (i === 0) c.moveTo(px, py);
+    else c.lineTo(px, py);
+  }
+  c.closePath();
+}
+
+// 3 distinct ship designs per theme (12 total)
 const SHIPS = {
-  neon(c, x, y, t, recoil) {
-    const sx = x - recoil;
-    const flame = 8 + Math.sin(t * 28) * 3.5;
+  neon: [
+    // 0: Interceptor
+    (c, x, y, t, recoil) => {
+      const sx = x - recoil;
+      const flame = 8 + Math.sin(t * 28) * 3.5;
+      c.save();
+      c.shadowBlur = 12;
+      c.shadowColor = "#e879f9";
+      c.fillStyle = "#e879f9";
+      c.beginPath();
+      c.moveTo(sx - 12, y - 6);
+      c.lineTo(sx - 12 - flame, y - 4);
+      c.lineTo(sx - 12, y - 2);
+      c.moveTo(sx - 12, y + 2);
+      c.lineTo(sx - 12 - flame, y + 4);
+      c.lineTo(sx - 12, y + 6);
+      c.fill();
 
-    // Twin plasma thrusters
-    c.save();
-    c.shadowBlur = 12;
-    c.shadowColor = "#e879f9";
-    c.fillStyle = "#e879f9";
-    c.beginPath();
-    c.moveTo(sx - 12, y - 6);
-    c.lineTo(sx - 12 - flame, y - 4);
-    c.lineTo(sx - 12, y - 2);
-    c.moveTo(sx - 12, y + 2);
-    c.lineTo(sx - 12 - flame, y + 4);
-    c.lineTo(sx - 12, y + 6);
-    c.fill();
+      c.shadowBlur = 14;
+      c.shadowColor = "#5eead4";
+      c.fillStyle = "#16384d";
+      c.strokeStyle = "#5eead4";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(sx + 21, y);
+      c.lineTo(sx - 1, y - 5);
+      c.lineTo(sx - 14, y - 12);
+      c.lineTo(sx - 9, y - 3);
+      c.lineTo(sx - 13, y);
+      c.lineTo(sx - 9, y + 3);
+      c.lineTo(sx - 14, y + 12);
+      c.lineTo(sx - 1, y + 5);
+      c.closePath();
+      c.fill();
+      c.stroke();
 
-    // Swept cyber-interceptor hull
-    c.shadowBlur = 14;
-    c.shadowColor = "#5eead4";
-    c.fillStyle = "#16384d";
-    c.strokeStyle = "#5eead4";
-    c.lineWidth = 1.6;
-    c.beginPath();
-    c.moveTo(sx + 20, y);
-    c.lineTo(sx - 2, y - 5);
-    c.lineTo(sx - 14, y - 12);
-    c.lineTo(sx - 9, y - 3);
-    c.lineTo(sx - 13, y);
-    c.lineTo(sx - 9, y + 3);
-    c.lineTo(sx - 14, y + 12);
-    c.lineTo(sx - 2, y + 5);
-    c.closePath();
-    c.fill();
-    c.stroke();
+      c.fillStyle = "#a5f3fc";
+      c.beginPath();
+      c.ellipse(sx + 4, y, 5.5, 2.5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    },
+    // 1: Vanguard (twin-boom heavy cruiser)
+    (c, x, y, t, recoil) => {
+      const sx = x - recoil;
+      const flame = 7 + Math.sin(t * 24) * 3;
+      c.save();
+      c.shadowBlur = 12;
+      c.shadowColor = "#38bdf8";
+      c.fillStyle = "#38bdf8";
+      c.fillRect(sx - 14 - flame, y - 8, flame, 3);
+      c.fillRect(sx - 14 - flame, y + 5, flame, 3);
 
-    // Cockpit canopy
-    c.fillStyle = "#a5f3fc";
-    c.beginPath();
-    c.ellipse(sx + 3, y, 5.5, 2.5, 0, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
-  },
+      c.shadowColor = "#e879f9";
+      c.fillStyle = "#1e1b4b";
+      c.strokeStyle = "#e879f9";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(sx + 18, y - 6);
+      c.lineTo(sx + 6, y - 11);
+      c.lineTo(sx - 14, y - 10);
+      c.lineTo(sx - 10, y - 3);
+      c.lineTo(sx + 8, y - 3);
+      c.lineTo(sx + 8, y + 3);
+      c.lineTo(sx - 10, y + 3);
+      c.lineTo(sx - 14, y + 10);
+      c.lineTo(sx + 6, y + 11);
+      c.lineTo(sx + 18, y + 6);
+      c.lineTo(sx + 12, y);
+      c.closePath();
+      c.fill();
+      c.stroke();
 
-  tactical(c, x, y, t, recoil) {
-    const sx = x - recoil;
-    const plume = 7 + Math.sin(t * 24) * 2.5;
+      c.fillStyle = "#5eead4";
+      c.beginPath();
+      c.arc(sx + 1, y, 3.2, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    },
+    // 2: Delta (needle dart)
+    (c, x, y, t, recoil) => {
+      const sx = x - recoil;
+      const flame = 10 + Math.sin(t * 32) * 3;
+      c.save();
+      c.shadowBlur = 12;
+      c.shadowColor = "#fde047";
+      c.fillStyle = "#fde047";
+      c.beginPath();
+      c.moveTo(sx - 11, y - 3);
+      c.lineTo(sx - 11 - flame, y);
+      c.lineTo(sx - 11, y + 3);
+      c.fill();
 
-    c.save();
-    // Vector thruster
-    c.strokeStyle = "#38bdf8";
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(sx - 12, y);
-    c.lineTo(sx - 12 - plume, y);
-    c.stroke();
+      c.shadowColor = "#5eead4";
+      c.fillStyle = "#0f2f3f";
+      c.strokeStyle = "#67f7dc";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(sx + 23, y);
+      c.lineTo(sx - 12, y - 11);
+      c.lineTo(sx - 6, y);
+      c.lineTo(sx - 12, y + 11);
+      c.closePath();
+      c.fill();
+      c.stroke();
 
-    // Angular aerospace craft
-    c.fillStyle = "#152b3b";
-    c.strokeStyle = "#5eead4";
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.moveTo(sx + 21, y);
-    c.lineTo(sx + 6, y - 5);
-    c.lineTo(sx - 8, y - 11);
-    c.lineTo(sx - 12, y - 7);
-    c.lineTo(sx - 10, y - 3);
-    c.lineTo(sx - 13, y);
-    c.lineTo(sx - 10, y + 3);
-    c.lineTo(sx - 12, y + 7);
-    c.lineTo(sx - 8, y + 11);
-    c.lineTo(sx + 6, y + 5);
-    c.closePath();
-    c.fill();
-    c.stroke();
+      c.strokeStyle = "#e879f9";
+      c.beginPath();
+      c.moveTo(sx - 4, y);
+      c.lineTo(sx + 14, y);
+      c.stroke();
+      c.restore();
+    },
+  ],
 
-    // Telemetry line + visor
-    c.fillStyle = "#5eead4";
-    c.fillRect(sx - 2, y - 1.5, 9, 3);
-    c.strokeStyle = "rgba(94, 234, 212, 0.4)";
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(sx + 24, y);
-    c.lineTo(sx + 40, y);
-    c.stroke();
-    c.restore();
-  },
+  tactical: [
+    // 0: Interceptor
+    (c, x, y, t, recoil) => {
+      const sx = x - recoil;
+      const plume = 7 + Math.sin(t * 24) * 2.5;
+      c.save();
+      c.strokeStyle = "#38bdf8";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(sx - 12, y);
+      c.lineTo(sx - 12 - plume, y);
+      c.stroke();
 
-  retro(c, x, y, t, recoil) {
-    const sx = Math.round(x - recoil);
-    const sy = Math.round(y);
-    const p = 2; // pixel unit
-    const flicker = Math.floor(t * 18) % 2 === 0;
+      c.fillStyle = "#152b3b";
+      c.strokeStyle = "#5eead4";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(sx + 21, y);
+      c.lineTo(sx + 6, y - 5);
+      c.lineTo(sx - 8, y - 11);
+      c.lineTo(sx - 12, y - 7);
+      c.lineTo(sx - 10, y - 3);
+      c.lineTo(sx - 13, y);
+      c.lineTo(sx - 10, y + 3);
+      c.lineTo(sx - 12, y + 7);
+      c.lineTo(sx - 8, y + 11);
+      c.lineTo(sx + 6, y + 5);
+      c.closePath();
+      c.fill();
+      c.stroke();
 
-    c.save();
-    // Exhaust pixels
-    c.fillStyle = flicker ? "#ffb000" : "#ff5500";
-    c.fillRect(sx - 7 * p, sy - p, 2 * p, 2 * p);
-    if (flicker) c.fillRect(sx - 9 * p, sy - Math.floor(p / 2), 2 * p, p);
+      c.fillStyle = "#5eead4";
+      c.fillRect(sx - 2, y - 1.5, 9, 3);
+      c.restore();
+    },
+    // 1: Vanguard (armored gunship)
+    (c, x, y, t, recoil) => {
+      const sx = x - recoil;
+      const plume = 6 + Math.sin(t * 22) * 2;
+      c.save();
+      c.strokeStyle = "#5eead4";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(sx - 13, y - 5);
+      c.lineTo(sx - 13 - plume, y - 5);
+      c.moveTo(sx - 13, y + 5);
+      c.lineTo(sx - 13 - plume, y + 5);
+      c.stroke();
 
-    // 8-bit starfighter body
-    c.fillStyle = "#39ff14";
-    const rows = [
-      [-4, -5, 3],
-      [-5, -4, 5],
-      [-5, -3, 7],
-      [-4, -2, 10],
-      [-3, -1, 12],
-      [-3, 0, 12],
-      [-4, 1, 10],
-      [-5, 2, 7],
-      [-5, 3, 5],
-      [-4, 4, 3],
-    ];
-    for (const [rx, ry, rw] of rows) {
-      c.fillRect(sx + rx * p, sy + ry * p, rw * p, p);
-    }
-    // Cockpit highlight
-    c.fillStyle = "#e4ffe0";
-    c.fillRect(sx + p, sy - p, 3 * p, 2 * p);
-    c.restore();
-  },
+      c.fillStyle = "#122634";
+      c.strokeStyle = "#38bdf8";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(sx + 18, y - 4);
+      c.lineTo(sx + 18, y + 4);
+      c.lineTo(sx + 5, y + 9);
+      c.lineTo(sx - 13, y + 9);
+      c.lineTo(sx - 13, y - 9);
+      c.lineTo(sx + 5, y - 9);
+      c.closePath();
+      c.fill();
+      c.stroke();
 
-  minimal(c, x, y, t, recoil) {
-    const sx = x - recoil;
-    const trail = 10 + Math.sin(t * 14) * 2;
+      c.fillStyle = "#5eead4";
+      c.fillRect(sx + 2, y - 3, 7, 6);
+      c.restore();
+    },
+    // 2: Delta (recon drone)
+    (c, x, y, t, recoil) => {
+      const sx = x - recoil;
+      const plume = 8 + Math.sin(t * 26) * 2;
+      c.save();
+      c.strokeStyle = "#38bdf8";
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(sx - 9, y);
+      c.lineTo(sx - 9 - plume, y);
+      c.stroke();
 
-    c.save();
-    // Soft light trail
-    const grad = c.createLinearGradient(sx - 10 - trail, y, sx - 8, y);
-    grad.addColorStop(0, "rgba(125, 211, 252, 0)");
-    grad.addColorStop(1, "rgba(125, 211, 252, 0.55)");
-    c.strokeStyle = grad;
-    c.lineWidth = 4;
-    c.lineCap = "round";
-    c.beginPath();
-    c.moveTo(sx - 10 - trail, y);
-    c.lineTo(sx - 8, y);
-    c.stroke();
+      c.fillStyle = "#102330";
+      c.strokeStyle = "#5eead4";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(sx + 22, y);
+      c.lineTo(sx - 4, y - 12);
+      c.lineTo(sx - 11, y - 8);
+      c.lineTo(sx - 7, y);
+      c.lineTo(sx - 11, y + 8);
+      c.lineTo(sx - 4, y + 12);
+      c.closePath();
+      c.fill();
+      c.stroke();
 
-    // Sleek minimal delta ship
-    c.fillStyle = "#e2e8f0";
-    c.beginPath();
-    c.moveTo(sx + 19, y);
-    c.lineTo(sx - 10, y - 9);
-    c.lineTo(sx - 6, y);
-    c.lineTo(sx - 10, y + 9);
-    c.closePath();
-    c.fill();
+      c.strokeStyle = "rgba(94, 234, 212, 0.7)";
+      c.beginPath();
+      c.arc(sx + 2, y, 3, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    },
+  ],
 
-    // Subtle accent core
-    c.fillStyle = "#7dd3fc";
-    c.beginPath();
-    c.arc(sx + 1, y, 2.4, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
-  },
+  retro: [
+    // 0: Classic 8-bit fighter
+    (c, x, y, t, recoil) => {
+      const sx = Math.round(x - recoil);
+      const sy = Math.round(y);
+      const p = 2;
+      const flicker = Math.floor(t * 18) % 2 === 0;
+      c.save();
+      c.fillStyle = flicker ? "#ffb000" : "#ff5500";
+      c.fillRect(sx - 7 * p, sy - p, 2 * p, 2 * p);
+      if (flicker) c.fillRect(sx - 9 * p, sy - 1, 2 * p, p);
+
+      c.fillStyle = "#39ff14";
+      const rows = [
+        [-4, -5, 3], [-5, -4, 5], [-5, -3, 7], [-4, -2, 10], [-3, -1, 12],
+        [-3, 0, 12], [-4, 1, 10], [-5, 2, 7], [-5, 3, 5], [-4, 4, 3],
+      ];
+      for (const [rx, ry, rw] of rows) c.fillRect(sx + rx * p, sy + ry * p, rw * p, p);
+      c.fillStyle = "#e4ffe0";
+      c.fillRect(sx + p, sy - p, 3 * p, 2 * p);
+      c.restore();
+    },
+    // 1: 8-bit Twin-Cannon Cruiser
+    (c, x, y, t, recoil) => {
+      const sx = Math.round(x - recoil);
+      const sy = Math.round(y);
+      const p = 2;
+      const flicker = Math.floor(t * 16) % 2 === 0;
+      c.save();
+      c.fillStyle = flicker ? "#ffb000" : "#ff5500";
+      c.fillRect(sx - 8 * p, sy - 4 * p, 2 * p, 2 * p);
+      c.fillRect(sx - 8 * p, sy + 2 * p, 2 * p, 2 * p);
+
+      c.fillStyle = "#ffb000";
+      c.fillRect(sx - 6 * p, sy - 5 * p, 12 * p, 3 * p);
+      c.fillRect(sx - 6 * p, sy + 2 * p, 12 * p, 3 * p);
+      c.fillStyle = "#39ff14";
+      c.fillRect(sx - 4 * p, sy - 2 * p, 10 * p, 4 * p);
+      c.fillRect(sx + 6 * p, sy - 4 * p, 4 * p, 2 * p);
+      c.fillRect(sx + 6 * p, sy + 2 * p, 4 * p, 2 * p);
+      c.fillStyle = "#e4ffe0";
+      c.fillRect(sx, sy - p, 3 * p, 2 * p);
+      c.restore();
+    },
+    // 2: 8-bit Arrowhead Dart
+    (c, x, y, t, recoil) => {
+      const sx = Math.round(x - recoil);
+      const sy = Math.round(y);
+      const p = 2;
+      const flicker = Math.floor(t * 20) % 2 === 0;
+      c.save();
+      c.fillStyle = flicker ? "#39ff14" : "#ffb000";
+      c.fillRect(sx - 7 * p, sy - p, 2 * p, 2 * p);
+
+      c.fillStyle = "#6bff4a";
+      const rows = [
+        [-5, -5, 2], [-5, -4, 4], [-4, -3, 6], [-4, -2, 9], [-3, -1, 12],
+        [-3, 0, 12], [-4, 1, 9], [-4, 2, 6], [-5, 3, 4], [-5, 4, 2],
+      ];
+      for (const [rx, ry, rw] of rows) c.fillRect(sx + rx * p, sy + ry * p, rw * p, p);
+      c.fillStyle = "#ffb000";
+      c.fillRect(sx + 2 * p, sy - p, 4 * p, 2 * p);
+      c.restore();
+    },
+  ],
+
+  minimal: [
+    // 0: Delta
+    (c, x, y, t, recoil) => {
+      const sx = x - recoil;
+      const trail = 10 + Math.sin(t * 14) * 2;
+      c.save();
+      const grad = c.createLinearGradient(sx - 10 - trail, y, sx - 8, y);
+      grad.addColorStop(0, "rgba(125, 211, 252, 0)");
+      grad.addColorStop(1, "rgba(125, 211, 252, 0.55)");
+      c.strokeStyle = grad;
+      c.lineWidth = 4;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(sx - 10 - trail, y);
+      c.lineTo(sx - 8, y);
+      c.stroke();
+
+      c.fillStyle = "#e2e8f0";
+      c.beginPath();
+      c.moveTo(sx + 20, y);
+      c.lineTo(sx - 10, y - 9);
+      c.lineTo(sx - 6, y);
+      c.lineTo(sx - 10, y + 9);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#7dd3fc";
+      c.beginPath();
+      c.arc(sx + 1, y, 2.5, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    },
+    // 1: Minimal Twin-Wing Glider
+    (c, x, y, t, recoil) => {
+      const sx = x - recoil;
+      c.save();
+      c.fillStyle = "#cbd5e1";
+      roundRectPath(c, sx - 12, y - 9, 24, 5, 2.5);
+      c.fill();
+      roundRectPath(c, sx - 12, y + 4, 24, 5, 2.5);
+      c.fill();
+
+      c.fillStyle = "#f8fafc";
+      c.beginPath();
+      c.moveTo(sx + 20, y);
+      c.lineTo(sx - 4, y - 5);
+      c.lineTo(sx - 8, y);
+      c.lineTo(sx - 4, y + 5);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#7dd3fc";
+      c.beginPath();
+      c.arc(sx + 4, y, 2.2, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    },
+    // 2: Minimal Needle Spear
+    (c, x, y, t, recoil) => {
+      const sx = x - recoil;
+      c.save();
+      c.fillStyle = "#f1f5f9";
+      c.beginPath();
+      c.moveTo(sx + 22, y);
+      c.lineTo(sx + 2, y - 4);
+      c.lineTo(sx - 12, y - 10);
+      c.lineTo(sx - 9, y);
+      c.lineTo(sx - 12, y + 10);
+      c.lineTo(sx + 2, y + 4);
+      c.closePath();
+      c.fill();
+
+      c.strokeStyle = "#7dd3fc";
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(sx - 6, y);
+      c.lineTo(sx + 12, y);
+      c.stroke();
+      c.restore();
+    },
+  ],
 };
 
 const THEMES = [
@@ -223,38 +453,80 @@ const THEMES = [
         c.arc(px, s.y, s.r, 0, Math.PI * 2);
         c.fill();
       }
+
+      // Subtle flight zone divider
+      c.save();
+      c.setLineDash([4, 6]);
+      c.strokeStyle = "rgba(94, 234, 212, 0.16)";
+      c.beginPath();
+      c.moveTo(FLIGHT_ZONE_X, 14);
+      c.lineTo(FLIGHT_ZONE_X, h - 14);
+      c.stroke();
+      c.restore();
     },
     drawBlock(c, cell, t) {
+      if (cell.destroyed) return;
       const x = cell.x;
-      const y = cell.y - 8;
-      if (cell.destroyed) {
-        c.strokeStyle = "rgba(94, 234, 212, 0.16)";
+      const y = cell.y;
+      if (cell.count === 0) {
+        c.fillStyle = this.palette[0];
+        roundRectPath(c, x, y - 9, 13, 18, 3);
+        c.fill();
+        c.strokeStyle = "rgba(125, 211, 252, 0.24)";
         c.lineWidth = 1;
-        roundRectPath(c, x + 2.5, y + 3, 7, 10, 2);
         c.stroke();
         return;
       }
+      // Neon Energy Crystal for active days
+      const cx = x + 6.5;
+      const pulse = 1 + 0.08 * Math.sin(t * 4 + cell.col * 0.4);
+      const r = (5.4 + cell.level * 0.7) * pulse;
       c.save();
-      if (cell.level > 0) {
-        c.shadowBlur = cell.level >= 3 ? 10 : 5;
-        c.shadowColor = this.palette[cell.level];
-      }
+      c.shadowBlur = 7 + cell.level * 2;
+      c.shadowColor = this.palette[cell.level];
       c.fillStyle = this.palette[cell.level];
-      roundRectPath(c, x, y, 12, 16, 3);
+      c.beginPath();
+      c.moveTo(cx, y - r * 1.25);
+      c.lineTo(cx + r * 0.85, y);
+      c.lineTo(cx, y + r * 1.25);
+      c.lineTo(cx - r * 0.85, y);
+      c.closePath();
       c.fill();
-      if (cell.level === 0) {
-        c.strokeStyle = "rgba(125, 211, 252, 0.28)";
-        c.lineWidth = 1;
-        c.stroke();
-      }
+      c.fillStyle = "rgba(255, 255, 255, 0.55)";
+      c.beginPath();
+      c.moveTo(cx, y - r * 0.65);
+      c.lineTo(cx + r * 0.35, y);
+      c.lineTo(cx, y + r * 0.65);
+      c.lineTo(cx - r * 0.35, y);
+      c.closePath();
+      c.fill();
+      c.restore();
+    },
+    drawDrop(c, drop, t) {
+      const bob = Math.sin(t * 9 + drop.phase) * 2.5;
+      const dy = drop.y + bob;
+      c.save();
+      c.shadowBlur = 12;
+      c.shadowColor = "#e879f9";
+      c.fillStyle = "#e879f9";
+      c.beginPath();
+      c.moveTo(drop.x, dy - 7);
+      c.lineTo(drop.x + 6, dy);
+      c.lineTo(drop.x, dy + 7);
+      c.lineTo(drop.x - 6, dy);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#fef9c3";
+      c.beginPath();
+      c.arc(drop.x, dy, 2.2, 0, Math.PI * 2);
+      c.fill();
       c.restore();
     },
     drawShot(c, shot) {
-      const sy = rowY(shot.row);
       c.save();
       c.shadowBlur = 10;
       c.shadowColor = "#fef08a";
-      const grad = c.createLinearGradient(shot.x - 10, sy, shot.x + 8, sy);
+      const grad = c.createLinearGradient(shot.x - 12, shot.y, shot.x + 9, shot.y);
       grad.addColorStop(0, "rgba(232, 121, 249, 0)");
       grad.addColorStop(0.5, "#e879f9");
       grad.addColorStop(1, "#fef9c3");
@@ -262,8 +534,8 @@ const THEMES = [
       c.lineWidth = 3;
       c.lineCap = "round";
       c.beginPath();
-      c.moveTo(shot.x - 10, sy);
-      c.lineTo(shot.x + 8, sy);
+      c.moveTo(shot.x - 12, shot.y);
+      c.lineTo(shot.x + 9, shot.y);
       c.stroke();
       c.restore();
     },
@@ -279,7 +551,6 @@ const THEMES = [
       c.fillStyle = "#0b121b";
       c.fillRect(0, 0, w, h);
 
-      // Precision grid
       c.strokeStyle = "rgba(94, 234, 212, 0.06)";
       c.lineWidth = 1;
       for (let gx = 0; gx < w; gx += 32) {
@@ -295,53 +566,73 @@ const THEMES = [
         c.stroke();
       }
 
-      // Sweeping scanner beam
-      const sweepX = (t * 95) % (w + 120) - 60;
+      const sweepX = (t * 105) % (w + 120) - 60;
       const grad = c.createLinearGradient(sweepX - 50, 0, sweepX + 10, 0);
       grad.addColorStop(0, "rgba(94, 234, 212, 0)");
       grad.addColorStop(1, "rgba(94, 234, 212, 0.09)");
       c.fillStyle = grad;
       c.fillRect(sweepX - 50, 0, 60, h);
+
+      c.save();
+      c.setLineDash([6, 4]);
+      c.strokeStyle = "rgba(94, 234, 212, 0.24)";
+      c.beginPath();
+      c.moveTo(FLIGHT_ZONE_X, 12);
+      c.lineTo(FLIGHT_ZONE_X, h - 12);
+      c.stroke();
+      c.restore();
     },
     drawBlock(c, cell) {
+      if (cell.destroyed) return;
       const x = cell.x;
-      const y = cell.y - 8;
-      if (cell.destroyed) {
-        c.strokeStyle = "rgba(94, 234, 212, 0.22)";
-        c.lineWidth = 1;
+      const y = cell.y;
+      if (cell.count === 0) {
+        c.fillStyle = this.palette[0];
         c.beginPath();
-        c.moveTo(x + 3, y + 8);
-        c.lineTo(x + 9, y + 8);
-        c.moveTo(x + 6, y + 5);
-        c.lineTo(x + 6, y + 11);
+        c.moveTo(x + 2, y - 9);
+        c.lineTo(x + 13, y - 9);
+        c.lineTo(x + 13, y + 7);
+        c.lineTo(x + 11, y + 9);
+        c.lineTo(x, y + 9);
+        c.lineTo(x, y - 7);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = "rgba(94, 234, 212, 0.18)";
+        c.lineWidth = 1;
         c.stroke();
         return;
       }
+      // Hexagonal Data Core for active days
+      const cx = x + 6.5;
+      const r = 5.6 + cell.level * 0.55;
       c.fillStyle = this.palette[cell.level];
-      c.beginPath();
-      c.moveTo(x + 2, y);
-      c.lineTo(x + 12, y);
-      c.lineTo(x + 12, y + 14);
-      c.lineTo(x + 10, y + 16);
-      c.lineTo(x, y + 16);
-      c.lineTo(x, y + 2);
-      c.closePath();
+      drawPolygon(c, cx, y, r, 6, Math.PI / 6);
       c.fill();
-      if (cell.level === 0) {
-        c.strokeStyle = "rgba(94, 234, 212, 0.2)";
-        c.lineWidth = 1;
-        c.stroke();
-      } else {
-        c.fillStyle = "rgba(255,255,255,0.28)";
-        c.fillRect(x + 2, y + 2, 3, 2);
-      }
+      c.strokeStyle = "#5eead4";
+      c.lineWidth = 1;
+      c.stroke();
+      c.fillStyle = "#e0f2fe";
+      c.fillRect(cx - 1.5, y - 1.5, 3, 3);
+    },
+    drawDrop(c, drop, t) {
+      const bob = Math.sin(t * 7 + drop.phase) * 2;
+      const dy = drop.y + bob;
+      c.save();
+      c.fillStyle = "#112836";
+      c.strokeStyle = "#5eead4";
+      c.lineWidth = 1.5;
+      drawPolygon(c, drop.x, dy, 6.5, 6, t * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = "#38bdf8";
+      c.fillRect(drop.x - 1.5, dy - 1.5, 3, 3);
+      c.restore();
     },
     drawShot(c, shot) {
-      const sy = rowY(shot.row);
       c.fillStyle = "#5eead4";
-      c.fillRect(shot.x - 4, sy - 1, 14, 2);
+      c.fillRect(shot.x - 5, shot.y - 1, 15, 2);
       c.fillStyle = "#ffffff";
-      c.fillRect(shot.x + 6, sy - 1, 4, 2);
+      c.fillRect(shot.x + 6, shot.y - 1, 4, 2);
     },
   },
   {
@@ -361,31 +652,64 @@ const THEMES = [
         c.fillStyle = s.r > 1.2 ? "rgba(57, 255, 20, 0.35)" : "rgba(255, 176, 0, 0.28)";
         c.fillRect(sx, sy, 2, 2);
       }
+
+      c.fillStyle = "rgba(57, 255, 20, 0.2)";
+      for (let gy = 16; gy < h - 16; gy += 12) {
+        c.fillRect(FLIGHT_ZONE_X, gy, 2, 6);
+      }
     },
-    drawBlock(c, cell) {
+    drawBlock(c, cell, t) {
+      if (cell.destroyed) return;
       const x = Math.round(cell.x);
-      const y = Math.round(cell.y - 8);
-      if (cell.destroyed) {
-        c.fillStyle = "rgba(57, 255, 20, 0.16)";
-        c.fillRect(x + 5, y + 7, 2, 2);
+      const y = Math.round(cell.y);
+      if (cell.count === 0) {
+        c.fillStyle = this.palette[0];
+        c.fillRect(x, y - 9, 13, 18);
+        c.fillStyle = "rgba(255, 255, 255, 0.18)";
+        c.fillRect(x, y - 9, 13, 2);
+        c.fillRect(x, y - 9, 2, 18);
+        c.fillStyle = "rgba(0, 0, 0, 0.35)";
+        c.fillRect(x, y + 7, 13, 2);
+        c.fillRect(x + 11, y - 9, 2, 18);
         return;
       }
+      // 8-bit Pixel Invader sprite for active days
+      const p = 2;
+      const ox = x + 1;
+      const oy = y - 6;
+      const frame = Math.floor(t * 3 + cell.col) % 2;
       c.fillStyle = this.palette[cell.level];
-      c.fillRect(x, y, 12, 16);
-      // 8-bit bevel highlight & shadow
-      c.fillStyle = "rgba(255, 255, 255, 0.22)";
-      c.fillRect(x, y, 12, 2);
-      c.fillRect(x, y, 2, 16);
-      c.fillStyle = "rgba(0, 0, 0, 0.35)";
-      c.fillRect(x, y + 14, 12, 2);
-      c.fillRect(x + 10, y, 2, 16);
+      c.fillRect(ox + p, oy, 4 * p, p);
+      c.fillRect(ox, oy + p, 6 * p, 2 * p);
+      c.fillRect(ox + p, oy + 3 * p, 4 * p, p);
+      // Legs toggle
+      if (frame === 0) {
+        c.fillRect(ox, oy + 4 * p, p, p);
+        c.fillRect(ox + 5 * p, oy + 4 * p, p, p);
+      } else {
+        c.fillRect(ox + p, oy + 4 * p, p, p);
+        c.fillRect(ox + 4 * p, oy + 4 * p, p, p);
+      }
+      // Eyes
+      c.fillStyle = "#060b06";
+      c.fillRect(ox + p, oy + p, p, p);
+      c.fillRect(ox + 4 * p, oy + p, p, p);
+    },
+    drawDrop(c, drop, t) {
+      const dx = Math.round(drop.x);
+      const dy = Math.round(drop.y);
+      const blink = Math.floor(t * 10 + drop.phase) % 2 === 0;
+      c.fillStyle = blink ? "#ffb000" : "#39ff14";
+      c.fillRect(dx - 4, dy - 4, 8, 8);
+      c.fillStyle = "#ffffff";
+      c.fillRect(dx - 2, dy - 2, 4, 4);
     },
     drawShot(c, shot) {
-      const sy = Math.round(rowY(shot.row));
+      const sy = Math.round(shot.y);
       c.fillStyle = "#ffb000";
-      c.fillRect(Math.round(shot.x), sy - 2, 10, 4);
+      c.fillRect(Math.round(shot.x), sy - 2, 11, 4);
       c.fillStyle = "#ffffff";
-      c.fillRect(Math.round(shot.x) + 6, sy - 1, 4, 2);
+      c.fillRect(Math.round(shot.x) + 7, sy - 1, 4, 2);
     },
   },
   {
@@ -410,59 +734,123 @@ const THEMES = [
         c.arc(px, s.y, s.r * 0.9, 0, Math.PI * 2);
         c.fill();
       }
+
+      c.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      c.beginPath();
+      c.moveTo(FLIGHT_ZONE_X, 20);
+      c.lineTo(FLIGHT_ZONE_X, h - 20);
+      c.stroke();
     },
     drawBlock(c, cell) {
+      if (cell.destroyed) return;
       const x = cell.x;
-      const y = cell.y - 8;
-      if (cell.destroyed) {
-        c.fillStyle = "rgba(148, 163, 184, 0.16)";
-        c.beginPath();
-        c.arc(x + 6, y + 8, 1.8, 0, Math.PI * 2);
+      const y = cell.y;
+      if (cell.count === 0) {
+        c.fillStyle = this.palette[0];
+        roundRectPath(c, x + 0.5, y - 8.5, 12, 17, 4);
         c.fill();
         return;
       }
+      // Luminous Orbital Node for active days
+      const cx = x + 6.5;
+      const r = 3.8 + cell.level * 0.6;
+      c.save();
+      c.strokeStyle = "rgba(125, 211, 252, 0.45)";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.arc(cx, y, r + 2.3, 0, Math.PI * 2);
+      c.stroke();
+
       c.fillStyle = this.palette[cell.level];
-      roundRectPath(c, x + 0.5, y + 0.5, 11, 15, 4);
+      c.beginPath();
+      c.arc(cx, y, r, 0, Math.PI * 2);
       c.fill();
-      if (cell.level > 0) {
-        c.fillStyle = "rgba(255, 255, 255, 0.14)";
-        roundRectPath(c, x + 2, y + 2, 8, 3, 1.5);
-        c.fill();
-      }
+
+      c.fillStyle = "rgba(255, 255, 255, 0.55)";
+      c.beginPath();
+      c.arc(cx - r * 0.3, y - r * 0.3, r * 0.3, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    },
+    drawDrop(c, drop, t) {
+      const bob = Math.sin(t * 6 + drop.phase) * 2;
+      const dy = drop.y + bob;
+      c.save();
+      c.strokeStyle = "rgba(125, 211, 252, 0.65)";
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(drop.x, dy, 6.2, 0, Math.PI * 2);
+      c.stroke();
+      c.fillStyle = "#e0f2fe";
+      c.beginPath();
+      c.arc(drop.x, dy, 3.1, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
     },
     drawShot(c, shot) {
-      const sy = rowY(shot.row);
-      const grad = c.createLinearGradient(shot.x - 12, sy, shot.x + 8, sy);
+      const grad = c.createLinearGradient(shot.x - 14, shot.y, shot.x + 9, shot.y);
       grad.addColorStop(0, "rgba(125, 211, 252, 0)");
       grad.addColorStop(1, "#e0f2fe");
       c.strokeStyle = grad;
       c.lineWidth = 2.5;
       c.lineCap = "round";
       c.beginPath();
-      c.moveTo(shot.x - 12, sy);
-      c.lineTo(shot.x + 8, sy);
+      c.moveTo(shot.x - 14, shot.y);
+      c.lineTo(shot.x + 9, shot.y);
       c.stroke();
     },
   },
 ];
 
 let themeIndex = 0;
+let shipIndex = 0;
 let row = 3;
+let shipX = 48;
 let shipY = rowY(3);
 let shipRecoil = 0;
 let cells = [];
 let shots = [];
+let drops = [];
 let particles = [];
-let cleared = 0;
-let remaining = 0;
+let popups = [];
+let score = 0;
 let running = false;
 let roundStart = 0;
 let elapsedMs = 0;
 let previousFrame = performance.now();
 let lastShot = 0;
+const keysHeld = { left: false, right: false };
 
 function activeTheme() {
   return THEMES[themeIndex];
+}
+
+function renderShipPreviews() {
+  const theme = activeTheme();
+  const shipList = SHIPS[theme.id] || SHIPS.neon;
+  shipButtons.forEach((btn, idx) => {
+    btn.classList.toggle("is-active", idx === shipIndex);
+    const previewCanvas = btn.querySelector("canvas");
+    const pctx = previewCanvas.getContext("2d");
+    pctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+    pctx.save();
+    pctx.translate(25, 15);
+    pctx.scale(0.86, 0.86);
+    shipList[idx](pctx, 0, 0, 1.2, 0);
+    pctx.restore();
+  });
+}
+
+function selectShip(index, persist = true) {
+  shipIndex = ((index % 3) + 3) % 3;
+  renderShipPreviews();
+  if (persist) {
+    try {
+      localStorage.setItem(SHIP_STORAGE_KEY, String(shipIndex));
+    } catch {
+      // Ignore storage errors
+    }
+  }
 }
 
 function applyTheme(index, persist = true) {
@@ -474,6 +862,7 @@ function applyTheme(index, persist = true) {
   const nextName = THEMES[(themeIndex + 1) % THEMES.length].name;
   themeToggleBtn.title = `Theme: ${theme.name} — Click for ${nextName} (T)`;
   themeToggleBtn.setAttribute("aria-label", `Switch theme (current: ${theme.name}, next: ${nextName})`);
+  renderShipPreviews();
   if (persist) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme.id);
@@ -495,17 +884,16 @@ function formatTime(ms) {
 }
 
 function updateHud() {
-  clearedEl.textContent = String(cleared);
-  remainingEl.textContent = String(remaining);
+  scoreEl.textContent = score.toLocaleString();
   timeEl.textContent = formatTime(elapsedMs);
 }
 
-function spawnParticles(x, y) {
+function spawnParticles(x, y, countMultiplier = 1) {
   const theme = activeTheme();
-  const count = theme.id === "retro" ? 7 : 11;
+  const count = Math.round((theme.id === "retro" ? 7 : 10) * countMultiplier);
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-    const speed = 35 + Math.random() * 110;
+    const speed = 35 + Math.random() * 120;
     particles.push({
       x,
       y,
@@ -519,6 +907,10 @@ function spawnParticles(x, y) {
   }
 }
 
+function spawnPopup(x, y, text, color) {
+  popups.push({ x, y, text, color, life: 0.65, maxLife: 0.65 });
+}
+
 function draw(now) {
   const t = now / 1000;
   const theme = activeTheme();
@@ -529,11 +921,14 @@ function draw(now) {
     theme.drawBlock(ctx, cell, t);
   }
 
+  for (const drop of drops) {
+    theme.drawDrop(ctx, drop, t);
+  }
+
   for (const shot of shots) {
     theme.drawShot(ctx, shot, t);
   }
 
-  // Particles
   for (const p of particles) {
     const alpha = Math.max(0, p.life / p.maxLife);
     ctx.save();
@@ -549,25 +944,63 @@ function draw(now) {
     ctx.restore();
   }
 
-  // Modular ship draw
-  const drawShip = SHIPS[theme.id] || SHIPS.neon;
-  drawShip(ctx, 34, shipY, t, shipRecoil);
+  for (const pop of popups) {
+    const alpha = Math.max(0, pop.life / pop.maxLife);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "700 12px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = pop.color;
+    ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.restore();
+  }
+
+  const shipList = SHIPS[theme.id] || SHIPS.neon;
+  const drawShip = shipList[shipIndex] || shipList[0];
+  drawShip(ctx, shipX, shipY, t, shipRecoil);
+}
+
+function startRound() {
+  if (!cells.length) return;
+  for (const cell of cells) cell.destroyed = false;
+  shots = [];
+  drops = [];
+  particles = [];
+  popups = [];
+  row = 3;
+  shipX = 48;
+  shipY = rowY(3);
+  score = 0;
+  elapsedMs = 0;
+  roundStart = performance.now();
+  lastShot = -Infinity;
+  winBannerEl.hidden = true;
+  startBtn.textContent = "Restart round";
+  running = true;
+  statusEl.textContent = "Round in progress";
+  updateHud();
 }
 
 function tick(now) {
   const delta = Math.min(now - previousFrame, 45) / 1000;
   previousFrame = now;
 
-  // Ship motion & recoil decay
+  // Ship motion (vertical + horizontal within flight zone)
   const targetY = rowY(row);
   if (activeTheme().smoothMove) {
     shipY += (targetY - shipY) * Math.min(1, delta * 22);
   } else {
     shipY = targetY;
   }
-  shipRecoil = Math.max(0, shipRecoil - delta * 28);
+  if (running) {
+    const moveDir = (keysHeld.right ? 1 : 0) - (keysHeld.left ? 1 : 0);
+    if (moveDir !== 0) {
+      shipX = Math.max(SHIP_MIN_X, Math.min(SHIP_MAX_X, shipX + moveDir * SHIP_SPEED_X * delta));
+    }
+  }
+  shipRecoil = Math.max(0, shipRecoil - delta * 30);
 
-  // Update particles
+  // Particles & score popups
   for (const p of particles) {
     p.x += p.vx * delta;
     p.y += p.vy * delta;
@@ -575,30 +1008,72 @@ function tick(now) {
   }
   particles = particles.filter(p => p.life > 0);
 
+  for (const pop of popups) {
+    pop.y -= 28 * delta;
+    pop.life -= delta;
+  }
+  popups = popups.filter(pop => pop.life > 0);
+
   if (running) {
     elapsedMs = now - roundStart;
+
+    // Move shots & check hits against ALL remaining blocks
     for (const shot of shots) {
-      const nextX = shot.x + delta * 640;
+      const nextX = shot.x + delta * SHOT_SPEED_X;
       const target = cells.find(
-        cell => cell.row === shot.row && cell.count === 0 && !cell.destroyed &&
-          cell.x >= shot.x - 4 && cell.x <= nextX
+        cell => cell.row === shot.row && !cell.destroyed &&
+          cell.x >= shot.x - 6 && cell.x <= nextX + 4
       );
       if (target) {
         target.destroyed = true;
-        shot.x = canvas.width + 20;
-        cleared++;
-        remaining--;
-        spawnParticles(target.x + 6, target.y);
+        shot.x = canvas.width + 40;
+        const pts = target.count > 0 ? target.count : 1;
+        score += pts;
+        spawnParticles(target.x + 6, target.y, target.count > 0 ? 1.35 : 0.85);
+        spawnPopup(
+          target.x + 6,
+          target.y - 8,
+          `+${pts}`,
+          target.count > 0 ? "#fde047" : "#94a3b8"
+        );
+        if (target.count > 0) {
+          drops.push({
+            x: target.x + 6,
+            y: target.y,
+            value: target.count,
+            phase: Math.random() * Math.PI * 2,
+            collected: false,
+          });
+        }
       } else {
         shot.x = nextX;
       }
     }
     shots = shots.filter(shot => shot.x < canvas.width);
+
+    // Move drifting bonus drops toward the ship
+    for (const drop of drops) {
+      drop.x -= DROP_SPEED_X * delta;
+      if (Math.abs(drop.x - shipX) < 24 && Math.abs(drop.y - shipY) < 22) {
+        drop.collected = true;
+        score += drop.value;
+        spawnParticles(drop.x, drop.y, 1.2);
+        spawnPopup(shipX + 8, shipY - 16, `+${drop.value} BONUS`, "#5eead4");
+      }
+    }
+    drops = drops.filter(drop => !drop.collected && drop.x > -20);
+
     updateHud();
 
-    if (!remaining) {
+    // Win when all blocks are cleared AND no drifting drops remain
+    const allCleared = cells.length > 0 && cells.every(cell => cell.destroyed);
+    if (allCleared && drops.length === 0) {
       running = false;
-      statusEl.textContent = `Sector cleared in ${formatTime(elapsedMs)} · ${cleared} empty squares removed.`;
+      const formattedScore = score.toLocaleString();
+      statusEl.textContent = `WIN / SCORE = ${formattedScore} · Time ${formatTime(elapsedMs)}`;
+      winTitleEl.textContent = `WIN / SCORE = ${formattedScore}`;
+      winSubEl.textContent = `All targets cleared in ${formatTime(elapsedMs)}`;
+      winBannerEl.hidden = false;
       startBtn.textContent = "Play again";
     }
   }
@@ -607,59 +1082,71 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-function move(direction) {
+function moveVertical(direction) {
   if (running) row = Math.max(0, Math.min(6, row + direction));
+}
+
+function nudgeHorizontal(direction) {
+  if (running) {
+    shipX = Math.max(SHIP_MIN_X, Math.min(SHIP_MAX_X, shipX + direction * 24));
+  }
 }
 
 function fire() {
   const now = performance.now();
-  if (!running || now - lastShot < 85) return;
+  if (!running || now - lastShot < 80) return;
   lastShot = now;
   shipRecoil = 4;
-  shots.push({ x: 54, row });
+  shots.push({ x: shipX + 22, y: rowY(row), row });
 }
 
-startBtn.addEventListener("click", () => {
-  if (!cells.some(cell => cell.count === 0)) return;
-  for (const cell of cells) cell.destroyed = false;
-  shots = [];
-  particles = [];
-  row = 3;
-  shipY = rowY(3);
-  cleared = 0;
-  remaining = cells.filter(cell => cell.count === 0).length;
-  elapsedMs = 0;
-  roundStart = performance.now();
-  lastShot = -Infinity;
-  startBtn.textContent = "Restart round";
-  running = true;
-  statusEl.textContent = "Round in progress";
-  updateHud();
-});
-
+startBtn.addEventListener("click", startRound);
+winReplayBtn.addEventListener("click", startRound);
 themeToggleBtn.addEventListener("click", cycleTheme);
 
+shipButtons.forEach(btn => {
+  btn.addEventListener("click", () => selectShip(Number(btn.dataset.ship), true));
+});
+
 for (const button of document.querySelectorAll("[data-move]")) {
-  button.addEventListener("click", () => move(Number(button.dataset.move)));
+  button.addEventListener("click", () => moveVertical(Number(button.dataset.move)));
+}
+for (const button of document.querySelectorAll("[data-dx]")) {
+  button.addEventListener("click", () => nudgeHorizontal(Number(button.dataset.dx)));
 }
 document.querySelector("#fire").addEventListener("click", fire);
 
 window.addEventListener("keydown", event => {
-  if (event.code === "KeyT" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.code === "KeyT") {
     cycleTheme();
     return;
   }
+  if (event.code === "Digit1") { selectShip(0, true); return; }
+  if (event.code === "Digit2") { selectShip(1, true); return; }
+  if (event.code === "Digit3") { selectShip(2, true); return; }
   if (!running) return;
   if (event.code === "ArrowUp" || event.code === "KeyW") {
     event.preventDefault();
-    move(-1);
+    moveVertical(-1);
   } else if (event.code === "ArrowDown" || event.code === "KeyS") {
     event.preventDefault();
-    move(1);
+    moveVertical(1);
+  } else if (event.code === "ArrowLeft" || event.code === "KeyA") {
+    event.preventDefault();
+    keysHeld.left = true;
+  } else if (event.code === "ArrowRight" || event.code === "KeyD") {
+    event.preventDefault();
+    keysHeld.right = true;
   } else if (event.code === "Space") {
     event.preventDefault();
     fire();
   }
+});
+
+window.addEventListener("keyup", event => {
+  if (event.code === "ArrowLeft" || event.code === "KeyA") keysHeld.left = false;
+  if (event.code === "ArrowRight" || event.code === "KeyD") keysHeld.right = false;
 });
 
 async function countVisit(url) {
@@ -688,26 +1175,29 @@ async function countVisit(url) {
 }
 
 async function load() {
-  let saved = null;
+  let savedTheme = null;
+  let savedShip = null;
   try {
-    saved = localStorage.getItem(THEME_STORAGE_KEY);
+    savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    savedShip = localStorage.getItem(SHIP_STORAGE_KEY);
   } catch {
     // Ignore storage errors
   }
-  const initialIndex = Math.max(0, THEMES.findIndex(t => t.id === saved));
-  applyTheme(initialIndex, false);
+  const initialTheme = Math.max(0, THEMES.findIndex(t => t.id === savedTheme));
+  const initialShip = savedShip !== null ? Number(savedShip) : 0;
+  shipIndex = Number.isInteger(initialShip) ? ((initialShip % 3) + 3) % 3 : 0;
+  applyTheme(initialTheme, false);
 
   const response = await fetch("./contributions.json", { cache: "no-cache" });
   if (!response.ok) throw new Error("Contribution calendar unavailable");
   const { cells: calendar, asOf, counterUrl } = await response.json();
   cells = calendar.map(([col, r, count, level]) => ({
-    x: columnX(col), y: rowY(r), row: r, count, level, destroyed: false,
+    col, x: columnX(col), y: rowY(r), row: r, count, level, destroyed: false,
   }));
-  remaining = cells.filter(cell => cell.count === 0).length;
-  startBtn.disabled = !remaining;
-  statusEl.textContent = remaining
-    ? `Calendar updated ${asOf} · ${remaining} empty squares.`
-    : "Every square is an active day.";
+  startBtn.disabled = !cells.length;
+  statusEl.textContent = cells.length
+    ? `Calendar updated ${asOf} · Ready to launch.`
+    : "No calendar squares available.";
   updateHud();
   void countVisit(counterUrl);
 }
