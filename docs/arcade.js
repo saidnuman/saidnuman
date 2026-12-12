@@ -6,7 +6,9 @@ const visitorsEl = document.querySelector("#visitors");
 const scoreEl = document.querySelector("#hud-score");
 const timeEl = document.querySelector("#hud-time");
 const themeToggleBtn = document.querySelector("#theme-toggle");
+const soundToggleBtn = document.querySelector("#sound-toggle");
 const themeLabelEl = document.querySelector("#theme-label");
+const buffBarEl = document.querySelector("#buff-bar");
 const winBannerEl = document.querySelector("#win-banner");
 const winScoreEl = document.querySelector("#win-score");
 const winSubEl = document.querySelector("#win-sub");
@@ -15,6 +17,7 @@ const shipButtons = [...document.querySelectorAll(".ship-btn")];
 
 const THEME_STORAGE_KEY = "saidnuman.gaming.theme";
 const SHIP_STORAGE_KEY = "saidnuman.gaming.ship";
+const MUTE_STORAGE_KEY = "saidnuman.gaming.muted";
 
 // Stage geometry (1120 x 320)
 const rowY = row => 42 + row * 39;
@@ -28,39 +31,131 @@ const SHOT_SPEED_X = 820;
 const DROP_SPEED_X = 135;
 
 // Per-ship movement speed, weapon layout, and fire rate
-// Dual barrels stay within +/-5..6px so shots remain cleanly inside the 18px target row bounds
 const SHIP_SPECS = [
-  // 0: Interceptor (medium size, balanced speed, alternating twin wing cannons)
   { name: "Interceptor", speedX: 255, speedY: 270, cooldown: 92, barrels: [-5, 5], width: 2.8, length: 15 },
-  // 1: Vanguard (heavy cruiser, slower/steadier, alternating heavy twin cannons)
   { name: "Vanguard", speedX: 195, speedY: 210, cooldown: 105, barrels: [-6, 6], width: 3.4, length: 17 },
-  // 2: Delta (lightest/fastest dart, single rapid center cannon)
   { name: "Delta", speedX: 325, speedY: 345, cooldown: 72, barrels: [0], width: 2.3, length: 16 },
 ];
 
-// Per-theme, per-ship laser colors [tail/glow, core]
+// Per-theme, per-ship laser colors
 const SHIP_SHOT_COLORS = {
   neon: [
-    { glow: "#5eead4", mid: "#22d3ee", tip: "#ecfeff" }, // Interceptor: cyan plasma
-    { glow: "#e879f9", mid: "#d946ef", tip: "#fdf4ff" }, // Vanguard: magenta heavy plasma
-    { glow: "#facc15", mid: "#fde047", tip: "#fefce8" }, // Delta: solar gold needle
+    { glow: "#5eead4", mid: "#22d3ee", tip: "#ecfeff" },
+    { glow: "#e879f9", mid: "#d946ef", tip: "#fdf4ff" },
+    { glow: "#facc15", mid: "#fde047", tip: "#fefce8" },
   ],
   tactical: [
-    { glow: "#5eead4", mid: "#2dd4bf", tip: "#ffffff" }, // Interceptor: teal railgun
-    { glow: "#38bdf8", mid: "#0ea5e9", tip: "#e0f2fe" }, // Vanguard: cobalt heavy slug
-    { glow: "#a7f3d0", mid: "#6ee7b7", tip: "#ffffff" }, // Delta: emerald tracer
+    { glow: "#5eead4", mid: "#2dd4bf", tip: "#ffffff" },
+    { glow: "#38bdf8", mid: "#0ea5e9", tip: "#e0f2fe" },
+    { glow: "#a7f3d0", mid: "#6ee7b7", tip: "#ffffff" },
   ],
   retro: [
-    { glow: "#ffb000", mid: "#ffb000", tip: "#ffffff" }, // Interceptor: arcade amber
-    { glow: "#39ff14", mid: "#39ff14", tip: "#e4ffe0" }, // Vanguard: phosphor green
-    { glow: "#ff5500", mid: "#ff6b1a", tip: "#fff3b0" }, // Delta: retro orange-red
+    { glow: "#ffb000", mid: "#ffb000", tip: "#ffffff" },
+    { glow: "#39ff14", mid: "#39ff14", tip: "#e4ffe0" },
+    { glow: "#ff5500", mid: "#ff6b1a", tip: "#fff3b0" },
   ],
   minimal: [
-    { glow: "#7dd3fc", mid: "#7dd3fc", tip: "#f0f9ff" }, // Interceptor: ice blue
-    { glow: "#c4b5fd", mid: "#a78bfa", tip: "#f5f3ff" }, // Vanguard: soft violet
-    { glow: "#e2e8f0", mid: "#cbd5e1", tip: "#ffffff" }, // Delta: pearl white
+    { glow: "#7dd3fc", mid: "#7dd3fc", tip: "#f0f9ff" },
+    { glow: "#c4b5fd", mid: "#a78bfa", tip: "#f5f3ff" },
+    { glow: "#e2e8f0", mid: "#cbd5e1", tip: "#ffffff" },
   ],
 };
+
+// 7 Power-ups (14 random squares per round = 2 of each)
+const POWERUPS = {
+  magnet:    { label: "MAGNET",    glyph: "U", color: "#38bdf8", duration: 7.5 },
+  triple:    { label: "TRIPLE",    glyph: "3", color: "#c084fc", duration: 6.5 },
+  overdrive: { label: "OVERDRIVE", glyph: "⚡", color: "#facc15", duration: 6.0 },
+  double:    { label: "2X SCORE",  glyph: "2x", color: "#4ade80", duration: 8.0 },
+  speed:     { label: "SPEED",     glyph: "»", color: "#2dd4bf", duration: 7.0 },
+  pierce:    { label: "PIERCE",    glyph: "⇒", color: "#fb923c", ammo: 6 },
+  bomb:      { label: "BOMB",      glyph: "✦", color: "#f43f5e", ammo: 4 },
+};
+const POWERUP_KEYS = Object.keys(POWERUPS);
+
+const ICON_SOUND_ON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+const ICON_SOUND_OFF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+
+// Lightweight Web Audio API synthesizer (no external audio files)
+const SoundFX = (() => {
+  let audioCtx = null;
+  let muted = false;
+
+  function ensure() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function tone(freq, endFreq, dur, type, vol, delay = 0) {
+    const ac = ensure();
+    if (!ac) return;
+    const now = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.01);
+  }
+
+  return {
+    setMuted(val) { muted = Boolean(val); },
+    isMuted() { return muted; },
+    shoot(shipIdx, mode, themeId) {
+      const wave = themeId === "retro" ? "square" : "triangle";
+      if (mode === "bomb") {
+        tone(260, 95, 0.14, "sawtooth", 0.07);
+      } else if (mode === "pierce") {
+        tone(980, 320, 0.11, "sawtooth", 0.055);
+      } else {
+        const base = shipIdx === 1 ? 520 : shipIdx === 2 ? 860 : 680;
+        tone(base, base * 0.42, 0.065, wave, 0.04);
+      }
+    },
+    hit(isActiveDay, themeId) {
+      const wave = themeId === "retro" ? "square" : "sine";
+      if (isActiveDay) {
+        tone(520, 780, 0.08, wave, 0.05);
+      } else {
+        tone(220, 110, 0.05, wave, 0.032);
+      }
+    },
+    bomb() {
+      tone(150, 36, 0.26, "sawtooth", 0.095);
+      tone(95, 28, 0.28, "triangle", 0.08, 0.02);
+    },
+    pickup(isPowerup) {
+      if (isPowerup) {
+        tone(523, 523, 0.08, "triangle", 0.06, 0);
+        tone(659, 659, 0.08, "triangle", 0.06, 0.065);
+        tone(880, 1046, 0.13, "triangle", 0.065, 0.13);
+      } else {
+        tone(660, 990, 0.09, "sine", 0.05);
+      }
+    },
+    win() {
+      [523, 659, 784, 1046].forEach((f, i) => {
+        tone(f, f, i === 3 ? 0.28 : 0.11, "triangle", 0.07, i * 0.1);
+      });
+    },
+  };
+})();
 
 // Starfield / ambient particle seeds
 const stars = Array.from({ length: 85 }, (_, i) => ({
@@ -97,10 +192,95 @@ function drawPolygon(c, cx, cy, r, sides, rotation = 0) {
   c.closePath();
 }
 
+// Draw a theme-consistent power-up cell on the calendar grid
+function drawPowerupCell(c, cell, t, themeId) {
+  const pu = POWERUPS[cell.powerup];
+  const x = cell.x;
+  const y = cell.y;
+  const pulse = 0.72 + 0.28 * Math.sin(t * 6 + cell.col);
+  c.save();
+  if (themeId === "neon") {
+    c.shadowBlur = 10 * pulse;
+    c.shadowColor = pu.color;
+    c.fillStyle = "rgba(12, 20, 38, 0.9)";
+    c.strokeStyle = pu.color;
+    c.lineWidth = 1.5;
+    roundRectPath(c, x - 0.5, y - 9.5, 14, 19, 3.5);
+    c.fill();
+    c.stroke();
+  } else if (themeId === "tactical") {
+    c.fillStyle = "#0e1d2b";
+    c.strokeStyle = pu.color;
+    c.lineWidth = 1.3;
+    drawPolygon(c, x + 6.5, y, 7.6, 6, Math.PI / 6);
+    c.fill();
+    c.stroke();
+  } else if (themeId === "retro") {
+    const rx = Math.round(x);
+    const ry = Math.round(y - 9);
+    c.fillStyle = "#0b140b";
+    c.fillRect(rx, ry, 13, 18);
+    c.strokeStyle = pulse > 0.85 ? "#ffffff" : pu.color;
+    c.lineWidth = 2;
+    c.strokeRect(rx + 1, ry + 1, 11, 16);
+  } else {
+    c.fillStyle = "rgba(22, 32, 48, 0.95)";
+    c.strokeStyle = pu.color;
+    c.lineWidth = 1.4;
+    roundRectPath(c, x, y - 9, 13, 18, 5);
+    c.fill();
+    c.stroke();
+  }
+  c.fillStyle = pu.color;
+  c.font = "800 9px ui-monospace, monospace";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(pu.glyph, x + 6.5, y + 0.5);
+  c.restore();
+}
+
+// Draw a drifting power-up capsule moving toward the ship
+function drawPowerupDrop(c, drop, t, themeId) {
+  const pu = POWERUPS[drop.powerup];
+  const bob = Math.sin(t * 8 + drop.phase) * 2.5;
+  const dy = drop.y + bob;
+  c.save();
+  if (themeId === "retro") {
+    const dx = Math.round(drop.x);
+    const rdy = Math.round(dy);
+    c.fillStyle = "#081208";
+    c.fillRect(dx - 8, rdy - 8, 16, 16);
+    c.strokeStyle = Math.floor(t * 8) % 2 === 0 ? pu.color : "#ffffff";
+    c.lineWidth = 2;
+    c.strokeRect(dx - 8, rdy - 8, 16, 16);
+  } else {
+    if (themeId === "neon") {
+      c.shadowBlur = 14;
+      c.shadowColor = pu.color;
+    }
+    c.fillStyle = "rgba(8, 15, 28, 0.92)";
+    c.strokeStyle = pu.color;
+    c.lineWidth = 1.8;
+    if (themeId === "tactical") {
+      drawPolygon(c, drop.x, dy, 9.5, 6, t * 1.4);
+    } else {
+      c.beginPath();
+      c.arc(drop.x, dy, 9, 0, Math.PI * 2);
+    }
+    c.fill();
+    c.stroke();
+  }
+  c.fillStyle = pu.color;
+  c.font = "800 10px ui-monospace, monospace";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(pu.glyph, drop.x, dy + 0.5);
+  c.restore();
+}
+
 // 3 distinct ship designs per theme (12 total)
 const SHIPS = {
   neon: [
-    // 0: Interceptor
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       const flame = 8 + Math.sin(t * 28) * 3.5;
@@ -141,7 +321,6 @@ const SHIPS = {
       c.fill();
       c.restore();
     },
-    // 1: Vanguard (twin-boom heavy cruiser)
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       const flame = 7 + Math.sin(t * 24) * 3;
@@ -178,7 +357,6 @@ const SHIPS = {
       c.fill();
       c.restore();
     },
-    // 2: Delta (needle dart)
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       const flame = 10 + Math.sin(t * 32) * 3;
@@ -215,7 +393,6 @@ const SHIPS = {
   ],
 
   tactical: [
-    // 0: Interceptor
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       const plume = 7 + Math.sin(t * 24) * 2.5;
@@ -249,7 +426,6 @@ const SHIPS = {
       c.fillRect(sx - 2, y - 1.5, 9, 3);
       c.restore();
     },
-    // 1: Vanguard (armored gunship)
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       const plume = 6 + Math.sin(t * 22) * 2;
@@ -281,7 +457,6 @@ const SHIPS = {
       c.fillRect(sx + 2, y - 3, 7, 6);
       c.restore();
     },
-    // 2: Delta (recon drone)
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       const plume = 8 + Math.sin(t * 26) * 2;
@@ -316,7 +491,6 @@ const SHIPS = {
   ],
 
   retro: [
-    // 0: Classic 8-bit fighter
     (c, x, y, t, recoil) => {
       const sx = Math.round(x - recoil);
       const sy = Math.round(y);
@@ -337,7 +511,6 @@ const SHIPS = {
       c.fillRect(sx + p, sy - p, 3 * p, 2 * p);
       c.restore();
     },
-    // 1: 8-bit Twin-Cannon Cruiser
     (c, x, y, t, recoil) => {
       const sx = Math.round(x - recoil);
       const sy = Math.round(y);
@@ -359,7 +532,6 @@ const SHIPS = {
       c.fillRect(sx, sy - p, 3 * p, 2 * p);
       c.restore();
     },
-    // 2: 8-bit Arrowhead Dart
     (c, x, y, t, recoil) => {
       const sx = Math.round(x - recoil);
       const sy = Math.round(y);
@@ -382,7 +554,6 @@ const SHIPS = {
   ],
 
   minimal: [
-    // 0: Interceptor
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       const trail = 10 + Math.sin(t * 14) * 2;
@@ -413,7 +584,6 @@ const SHIPS = {
       c.fill();
       c.restore();
     },
-    // 1: Minimal Twin-Wing Glider
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       c.save();
@@ -438,7 +608,6 @@ const SHIPS = {
       c.fill();
       c.restore();
     },
-    // 2: Minimal Needle Spear
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       c.save();
@@ -463,6 +632,62 @@ const SHIPS = {
     },
   ],
 };
+
+function drawSpecialShot(c, shot, t, themeId) {
+  if (shot.kind === "bomb") {
+    c.save();
+    const r = 5.5 + Math.sin(t * 25) * 0.9;
+    if (themeId === "retro") {
+      c.fillStyle = "#f43f5e";
+      c.fillRect(Math.round(shot.x - 5), Math.round(shot.y - 5), 10, 10);
+      c.fillStyle = "#fde047";
+      c.fillRect(Math.round(shot.x - 2), Math.round(shot.y - 2), 4, 4);
+    } else {
+      if (themeId === "neon") {
+        c.shadowBlur = 14;
+        c.shadowColor = "#f43f5e";
+      }
+      c.fillStyle = "#f43f5e";
+      c.beginPath();
+      c.arc(shot.x, shot.y, r, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#fef08a";
+      c.beginPath();
+      c.arc(shot.x + 1, shot.y, r * 0.45, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+    return true;
+  }
+  if (shot.kind === "pierce") {
+    c.save();
+    if (themeId === "retro") {
+      c.fillStyle = "#fb923c";
+      c.fillRect(Math.round(shot.x - 8), Math.round(shot.y - 2), 18, 4);
+      c.fillStyle = "#ffffff";
+      c.fillRect(Math.round(shot.x + 4), Math.round(shot.y - 1), 6, 2);
+    } else {
+      if (themeId === "neon") {
+        c.shadowBlur = 12;
+        c.shadowColor = "#fb923c";
+      }
+      const grad = c.createLinearGradient(shot.x - 22, shot.y, shot.x + 8, shot.y);
+      grad.addColorStop(0, "rgba(251, 146, 60, 0)");
+      grad.addColorStop(0.55, "#fb923c");
+      grad.addColorStop(1, "#fff7ed");
+      c.strokeStyle = grad;
+      c.lineWidth = 3.8;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(shot.x - 22, shot.y);
+      c.lineTo(shot.x + 8, shot.y);
+      c.stroke();
+    }
+    c.restore();
+    return true;
+  }
+  return false;
+}
 
 const THEMES = [
   {
@@ -500,6 +725,7 @@ const THEMES = [
     },
     drawBlock(c, cell, t) {
       if (cell.destroyed) return;
+      if (cell.powerup) { drawPowerupCell(c, cell, t, "neon"); return; }
       const x = cell.x;
       const y = cell.y;
       if (cell.count === 0) {
@@ -536,6 +762,7 @@ const THEMES = [
       c.restore();
     },
     drawDrop(c, drop, t) {
+      if (drop.powerup) { drawPowerupDrop(c, drop, t, "neon"); return; }
       const bob = Math.sin(t * 9 + drop.phase) * 2.5;
       const dy = drop.y + bob;
       c.save();
@@ -555,7 +782,8 @@ const THEMES = [
       c.fill();
       c.restore();
     },
-    drawShot(c, shot) {
+    drawShot(c, shot, t) {
+      if (drawSpecialShot(c, shot, t, "neon")) return;
       const colors = SHIP_SHOT_COLORS.neon[shot.shipIdx] || SHIP_SHOT_COLORS.neon[0];
       c.save();
       c.shadowBlur = 10;
@@ -615,8 +843,9 @@ const THEMES = [
       c.stroke();
       c.restore();
     },
-    drawBlock(c, cell) {
+    drawBlock(c, cell, t) {
       if (cell.destroyed) return;
+      if (cell.powerup) { drawPowerupCell(c, cell, t, "tactical"); return; }
       const x = cell.x;
       const y = cell.y;
       if (cell.count === 0) {
@@ -647,6 +876,7 @@ const THEMES = [
       c.fillRect(cx - 1.5, y - 1.5, 3, 3);
     },
     drawDrop(c, drop, t) {
+      if (drop.powerup) { drawPowerupDrop(c, drop, t, "tactical"); return; }
       const bob = Math.sin(t * 7 + drop.phase) * 2;
       const dy = drop.y + bob;
       c.save();
@@ -660,7 +890,8 @@ const THEMES = [
       c.fillRect(drop.x - 1.5, dy - 1.5, 3, 3);
       c.restore();
     },
-    drawShot(c, shot) {
+    drawShot(c, shot, t) {
+      if (drawSpecialShot(c, shot, t, "tactical")) return;
       const colors = SHIP_SHOT_COLORS.tactical[shot.shipIdx] || SHIP_SHOT_COLORS.tactical[0];
       const h = Math.max(2, Math.round(shot.width * 0.75));
       c.fillStyle = colors.mid;
@@ -693,6 +924,7 @@ const THEMES = [
     },
     drawBlock(c, cell, t) {
       if (cell.destroyed) return;
+      if (cell.powerup) { drawPowerupCell(c, cell, t, "retro"); return; }
       const x = Math.round(cell.x);
       const y = Math.round(cell.y);
       if (cell.count === 0) {
@@ -726,6 +958,7 @@ const THEMES = [
       c.fillRect(ox + 4 * p, oy + p, p, p);
     },
     drawDrop(c, drop, t) {
+      if (drop.powerup) { drawPowerupDrop(c, drop, t, "retro"); return; }
       const dx = Math.round(drop.x);
       const dy = Math.round(drop.y);
       const blink = Math.floor(t * 10 + drop.phase) % 2 === 0;
@@ -734,7 +967,8 @@ const THEMES = [
       c.fillStyle = "#ffffff";
       c.fillRect(dx - 2, dy - 2, 4, 4);
     },
-    drawShot(c, shot) {
+    drawShot(c, shot, t) {
+      if (drawSpecialShot(c, shot, t, "retro")) return;
       const colors = SHIP_SHOT_COLORS.retro[shot.shipIdx] || SHIP_SHOT_COLORS.retro[0];
       const sx = Math.round(shot.x);
       const sy = Math.round(shot.y);
@@ -774,8 +1008,9 @@ const THEMES = [
       c.lineTo(FLIGHT_ZONE_X, h - 20);
       c.stroke();
     },
-    drawBlock(c, cell) {
+    drawBlock(c, cell, t) {
       if (cell.destroyed) return;
+      if (cell.powerup) { drawPowerupCell(c, cell, t, "minimal"); return; }
       const x = cell.x;
       const y = cell.y;
       if (cell.count === 0) {
@@ -805,6 +1040,7 @@ const THEMES = [
       c.restore();
     },
     drawDrop(c, drop, t) {
+      if (drop.powerup) { drawPowerupDrop(c, drop, t, "minimal"); return; }
       const bob = Math.sin(t * 6 + drop.phase) * 2;
       const dy = drop.y + bob;
       c.save();
@@ -819,7 +1055,8 @@ const THEMES = [
       c.fill();
       c.restore();
     },
-    drawShot(c, shot) {
+    drawShot(c, shot, t) {
+      if (drawSpecialShot(c, shot, t, "minimal")) return;
       const colors = SHIP_SHOT_COLORS.minimal[shot.shipIdx] || SHIP_SHOT_COLORS.minimal[0];
       const grad = c.createLinearGradient(shot.x - shot.length, shot.y, shot.x + 6, shot.y);
       grad.addColorStop(0, "rgba(0, 0, 0, 0)");
@@ -846,6 +1083,7 @@ let cells = [];
 let shots = [];
 let drops = [];
 let particles = [];
+let shockwaves = [];
 let popups = [];
 let score = 0;
 let running = false;
@@ -853,8 +1091,19 @@ let roundStart = 0;
 let elapsedMs = 0;
 let previousFrame = performance.now();
 let lastShot = 0;
+let lastBuffRender = "";
 
-// Continuous input state so all 4 directions & fire work smoothly together
+// Active power-up timers (seconds) and limited-ammo counters
+const buffs = {
+  magnet: 0,
+  triple: 0,
+  overdrive: 0,
+  double: 0,
+  speed: 0,
+  pierce: 0,
+  bomb: 0,
+};
+
 const keysHeld = { up: false, down: false, left: false, right: false, fire: false };
 
 function activeTheme() {
@@ -863,6 +1112,25 @@ function activeTheme() {
 
 function activeShipSpec() {
   return SHIP_SPECS[shipIndex] || SHIP_SPECS[0];
+}
+
+function updateSoundButton() {
+  const muted = SoundFX.isMuted();
+  soundToggleBtn.innerHTML = muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
+  soundToggleBtn.classList.toggle("is-muted", muted);
+  soundToggleBtn.title = muted ? "Sound muted — Click to unmute (M)" : "Sound on — Click to mute (M)";
+  soundToggleBtn.setAttribute("aria-label", muted ? "Unmute sound effects" : "Mute sound effects");
+}
+
+function toggleSound() {
+  const next = !SoundFX.isMuted();
+  SoundFX.setMuted(next);
+  updateSoundButton();
+  try {
+    localStorage.setItem(MUTE_STORAGE_KEY, next ? "1" : "0");
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 function renderShipPreviews() {
@@ -927,14 +1195,45 @@ function formatTime(ms) {
 function updateHud() {
   scoreEl.textContent = score.toLocaleString();
   timeEl.textContent = formatTime(elapsedMs);
+
+  const pills = [];
+  for (const key of POWERUP_KEYS) {
+    const val = buffs[key];
+    if (val > 0) {
+      const pu = POWERUPS[key];
+      const text = pu.ammo ? `${pu.label} ×${val}` : `${pu.label} ${Math.ceil(val)}s`;
+      pills.push(`<span class="buff-pill" style="color:${pu.color}">${text}</span>`);
+    }
+  }
+  const html = pills.join("");
+  if (html !== lastBuffRender) {
+    lastBuffRender = html;
+    buffBarEl.innerHTML = html;
+  }
 }
 
-function spawnParticles(x, y, countMultiplier = 1) {
+function assignRandomPowerups() {
+  for (const cell of cells) cell.powerup = null;
+  if (!cells.length) return;
+  const indices = cells.map((_, i) => i);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  // 2 of each of the 7 power-ups = 14 random squares
+  const pool = [...POWERUP_KEYS, ...POWERUP_KEYS];
+  const limit = Math.min(pool.length, indices.length);
+  for (let k = 0; k < limit; k++) {
+    cells[indices[k]].powerup = pool[k];
+  }
+}
+
+function spawnParticles(x, y, countMultiplier = 1, customColor = null) {
   const theme = activeTheme();
   const count = Math.round((theme.id === "retro" ? 7 : 10) * countMultiplier);
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-    const speed = 35 + Math.random() * 120;
+    const speed = 35 + Math.random() * 130;
     particles.push({
       x,
       y,
@@ -943,30 +1242,153 @@ function spawnParticles(x, y, countMultiplier = 1) {
       life: 0.25 + Math.random() * 0.25,
       maxLife: 0.5,
       size: theme.id === "retro" ? 3 : 2 + Math.random() * 2,
-      color: theme.particleColors[i % theme.particleColors.length],
+      color: customColor || theme.particleColors[i % theme.particleColors.length],
     });
   }
 }
 
 function spawnPopup(x, y, text, color) {
-  popups.push({ x, y, text, color, life: 0.65, maxLife: 0.65 });
+  popups.push({ x, y, text, color, life: 0.72, maxLife: 0.72 });
+}
+
+function destroyCell(cell, isBombSplash = false) {
+  if (cell.destroyed) return;
+  cell.destroyed = true;
+  const mult = buffs.double > 0 ? 2 : 1;
+  const basePts = cell.count > 0 ? cell.count : 1;
+  const pts = basePts * mult;
+  score += pts;
+
+  spawnParticles(cell.x + 6, cell.y, cell.count > 0 ? 1.3 : 0.8);
+  if (!isBombSplash || cell.count > 0) {
+    spawnPopup(
+      cell.x + 6,
+      cell.y - 8,
+      mult > 1 ? `+${pts} (2x)` : `+${pts}`,
+      mult > 1 ? "#4ade80" : cell.count > 0 ? "#fde047" : "#94a3b8"
+    );
+  }
+
+  if (cell.count > 0) {
+    drops.push({
+      x: cell.x + 6,
+      y: cell.y,
+      value: cell.count,
+      powerup: null,
+      phase: Math.random() * Math.PI * 2,
+      collected: false,
+    });
+  }
+  if (cell.powerup) {
+    drops.push({
+      x: cell.x + 6,
+      y: cell.y,
+      value: 0,
+      powerup: cell.powerup,
+      phase: Math.random() * Math.PI * 2,
+      collected: false,
+    });
+  }
+}
+
+function activatePowerup(type) {
+  const pu = POWERUPS[type];
+  if (!pu) return;
+  if (pu.ammo) {
+    buffs[type] += pu.ammo;
+  } else {
+    buffs[type] = Math.max(buffs[type], pu.duration);
+  }
+  spawnPopup(shipX + 12, shipY - 18, pu.label, pu.color);
+  spawnParticles(shipX, shipY, 1.3, pu.color);
+  SoundFX.pickup(true);
 }
 
 function tryFire(now) {
   const spec = activeShipSpec();
-  if (!running || now - lastShot < spec.cooldown) return;
+  const cooldown = buffs.overdrive > 0 ? spec.cooldown * 0.5 : spec.cooldown;
+  if (!running || now - lastShot < cooldown) return;
   lastShot = now;
   shipRecoil = 3.5;
+
+  let kind = "normal";
+  let pierceLeft = 1;
+  if (buffs.bomb > 0) {
+    kind = "bomb";
+    buffs.bomb--;
+  } else if (buffs.pierce > 0) {
+    kind = "pierce";
+    pierceLeft = 2;
+    buffs.pierce--;
+  }
+
   const barrelOffset = spec.barrels[barrelToggle % spec.barrels.length];
   barrelToggle++;
-  const shotY = Math.max(SHIP_MIN_Y - 8, Math.min(SHIP_MAX_Y + 8, shipY + barrelOffset));
-  shots.push({
-    x: shipX + 21,
-    y: shotY,
-    shipIdx: shipIndex,
-    width: spec.width,
-    length: spec.length,
-  });
+
+  if (buffs.triple > 0 && kind !== "bomb") {
+    const offsets = [-13, 0, 13];
+    for (const off of offsets) {
+      const sy = Math.max(SHIP_MIN_Y - 10, Math.min(SHIP_MAX_Y + 10, shipY + off));
+      shots.push({
+        x: shipX + 21,
+        y: sy,
+        shipIdx: shipIndex,
+        width: spec.width,
+        length: spec.length,
+        kind,
+        pierceLeft,
+      });
+    }
+  } else {
+    const sy = Math.max(SHIP_MIN_Y - 8, Math.min(SHIP_MAX_Y + 8, shipY + barrelOffset));
+    shots.push({
+      x: shipX + 21,
+      y: sy,
+      shipIdx: shipIndex,
+      width: spec.width,
+      length: spec.length,
+      kind,
+      pierceLeft,
+    });
+  }
+
+  SoundFX.shoot(shipIndex, kind, activeTheme().id);
+}
+
+function drawShipAuras(c, x, y, t, themeId) {
+  if (buffs.magnet > 0) {
+    c.save();
+    const r = 24 + Math.sin(t * 8) * 3;
+    c.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    c.lineWidth = themeId === "retro" ? 2 : 1.5;
+    c.setLineDash([4, 4]);
+    c.beginPath();
+    c.arc(x + 2, y, r, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+  if (buffs.speed > 0) {
+    c.save();
+    c.strokeStyle = "rgba(45, 212, 191, 0.5)";
+    c.lineWidth = 1.6;
+    for (const dy of [-8, 0, 8]) {
+      const len = 14 + Math.sin(t * 24 + dy) * 5;
+      c.beginPath();
+      c.moveTo(x - 16, y + dy);
+      c.lineTo(x - 16 - len, y + dy);
+      c.stroke();
+    }
+    c.restore();
+  }
+  if (buffs.overdrive > 0) {
+    c.save();
+    c.strokeStyle = "rgba(250, 204, 21, 0.45)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(x + 4, y, 18 + Math.sin(t * 16) * 2, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
 }
 
 function draw(now) {
@@ -985,6 +1407,29 @@ function draw(now) {
 
   for (const shot of shots) {
     theme.drawShot(ctx, shot, t);
+  }
+
+  // Shockwave rings (bomb explosions)
+  for (const sw of shockwaves) {
+    const progress = 1 - sw.life / sw.maxLife;
+    const radius = 8 + progress * sw.maxRadius;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+    ctx.strokeStyle = sw.color;
+    ctx.lineWidth = theme.id === "retro" ? 3 : 2.5;
+    if (theme.id === "retro") {
+      ctx.strokeRect(
+        Math.round(sw.x - radius),
+        Math.round(sw.y - radius),
+        Math.round(radius * 2),
+        Math.round(radius * 2)
+      );
+    } else {
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   for (const p of particles) {
@@ -1013,6 +1458,7 @@ function draw(now) {
     ctx.restore();
   }
 
+  drawShipAuras(ctx, shipX, shipY, t, theme.id);
   const shipList = SHIPS[theme.id] || SHIPS.neon;
   const drawShip = shipList[shipIndex] || shipList[0];
   drawShip(ctx, shipX, shipY, t, shipRecoil);
@@ -1021,9 +1467,12 @@ function draw(now) {
 function startRound() {
   if (!cells.length) return;
   for (const cell of cells) cell.destroyed = false;
+  assignRandomPowerups();
+  for (const key of POWERUP_KEYS) buffs[key] = 0;
   shots = [];
   drops = [];
   particles = [];
+  shockwaves = [];
   popups = [];
   shipX = 48;
   shipY = rowY(3);
@@ -1043,14 +1492,20 @@ function tick(now) {
   previousFrame = now;
 
   if (running) {
+    // Tick timed buffs
+    for (const key of ["magnet", "triple", "overdrive", "double", "speed"]) {
+      if (buffs[key] > 0) buffs[key] = Math.max(0, buffs[key] - delta);
+    }
+
     const spec = activeShipSpec();
+    const speedMult = buffs.speed > 0 ? 1.45 : 1;
     const dx = (keysHeld.right ? 1 : 0) - (keysHeld.left ? 1 : 0);
     const dy = (keysHeld.down ? 1 : 0) - (keysHeld.up ? 1 : 0);
     if (dx !== 0) {
-      shipX = Math.max(SHIP_MIN_X, Math.min(SHIP_MAX_X, shipX + dx * spec.speedX * delta));
+      shipX = Math.max(SHIP_MIN_X, Math.min(SHIP_MAX_X, shipX + dx * spec.speedX * speedMult * delta));
     }
     if (dy !== 0) {
-      shipY = Math.max(SHIP_MIN_Y, Math.min(SHIP_MAX_Y, shipY + dy * spec.speedY * delta));
+      shipY = Math.max(SHIP_MIN_Y, Math.min(SHIP_MAX_Y, shipY + dy * spec.speedY * speedMult * delta));
     }
     if (keysHeld.fire) {
       tryFire(now);
@@ -1065,6 +1520,11 @@ function tick(now) {
   }
   particles = particles.filter(p => p.life > 0);
 
+  for (const sw of shockwaves) {
+    sw.life -= delta;
+  }
+  shockwaves = shockwaves.filter(sw => sw.life > 0);
+
   for (const pop of popups) {
     pop.y -= 28 * delta;
     pop.life -= delta;
@@ -1073,34 +1533,52 @@ function tick(now) {
 
   if (running) {
     elapsedMs = now - roundStart;
+    const themeId = activeTheme().id;
 
     for (const shot of shots) {
       const nextX = shot.x + delta * SHOT_SPEED_X;
-      const target = cells.find(
-        cell => !cell.destroyed &&
-          Math.abs(shot.y - cell.y) <= 11.5 &&
-          cell.x + 13 >= shot.x - 4 && cell.x <= nextX + 4
-      );
-      if (target) {
-        target.destroyed = true;
-        shot.x = canvas.width + 40;
-        const pts = target.count > 0 ? target.count : 1;
-        score += pts;
-        spawnParticles(target.x + 6, target.y, target.count > 0 ? 1.35 : 0.85);
-        spawnPopup(
-          target.x + 6,
-          target.y - 8,
-          `+${pts}`,
-          target.count > 0 ? "#fde047" : "#94a3b8"
-        );
-        if (target.count > 0) {
-          drops.push({
-            x: target.x + 6,
-            y: target.y,
-            value: target.count,
-            phase: Math.random() * Math.PI * 2,
-            collected: false,
+      // Find all cells crossed along this horizontal step, ordered left-to-right
+      const hitCandidates = cells
+        .filter(
+          cell => !cell.destroyed &&
+            Math.abs(shot.y - cell.y) <= 11.5 &&
+            cell.x + 13 >= shot.x - 4 && cell.x <= nextX + 4
+        )
+        .sort((a, b) => a.x - b.x);
+
+      if (hitCandidates.length > 0) {
+        if (shot.kind === "bomb") {
+          const primary = hitCandidates[0];
+          const neighbors = cells.filter(
+            c => !c.destroyed &&
+              Math.abs(c.col - primary.col) <= 1 &&
+              Math.abs(c.row - primary.row) <= 1
+          );
+          for (const n of neighbors) destroyCell(n, n !== primary);
+          shockwaves.push({
+            x: primary.x + 6.5,
+            y: primary.y,
+            maxRadius: 46,
+            life: 0.34,
+            maxLife: 0.34,
+            color: "#f43f5e",
           });
+          spawnParticles(primary.x + 6.5, primary.y, 2.2, "#f43f5e");
+          SoundFX.bomb();
+          shot.x = canvas.width + 40;
+        } else {
+          for (const target of hitCandidates) {
+            if (shot.pierceLeft <= 0) break;
+            const wasActive = target.count > 0;
+            destroyCell(target, false);
+            SoundFX.hit(wasActive, themeId);
+            shot.pierceLeft--;
+          }
+          if (shot.pierceLeft <= 0) {
+            shot.x = canvas.width + 40;
+          } else {
+            shot.x = nextX;
+          }
         }
       } else {
         shot.x = nextX;
@@ -1109,15 +1587,40 @@ function tick(now) {
     shots = shots.filter(shot => shot.x < canvas.width);
 
     for (const drop of drops) {
-      drop.x -= DROP_SPEED_X * delta;
-      if (Math.abs(drop.x - shipX) < 25 && Math.abs(drop.y - shipY) < 23) {
+      if (buffs.magnet > 0) {
+        const vx = shipX - drop.x;
+        const vy = shipY - drop.y;
+        const dist = Math.hypot(vx, vy);
+        if (dist < 260 && dist > 1) {
+          drop.x += (vx / dist) * 290 * delta;
+          drop.y += (vy / dist) * 290 * delta;
+        } else {
+          drop.x -= DROP_SPEED_X * delta;
+        }
+      } else {
+        drop.x -= DROP_SPEED_X * delta;
+      }
+
+      if (Math.abs(drop.x - shipX) < 26 && Math.abs(drop.y - shipY) < 24) {
         drop.collected = true;
-        score += drop.value;
-        spawnParticles(drop.x, drop.y, 1.2);
-        spawnPopup(shipX + 8, shipY - 16, `+${drop.value} BONUS`, "#5eead4");
+        if (drop.powerup) {
+          activatePowerup(drop.powerup);
+        } else {
+          const mult = buffs.double > 0 ? 2 : 1;
+          const bonus = drop.value * mult;
+          score += bonus;
+          spawnParticles(drop.x, drop.y, 1.2);
+          spawnPopup(
+            shipX + 8,
+            shipY - 16,
+            mult > 1 ? `+${bonus} BONUS (2x)` : `+${bonus} BONUS`,
+            mult > 1 ? "#4ade80" : "#5eead4"
+          );
+          SoundFX.pickup(false);
+        }
       }
     }
-    drops = drops.filter(drop => !drop.collected && drop.x > -20);
+    drops = drops.filter(drop => !drop.collected && drop.x > -24);
 
     updateHud();
 
@@ -1130,6 +1633,7 @@ function tick(now) {
       winSubEl.textContent = `Cleared in ${formatTime(elapsedMs)}`;
       winBannerEl.hidden = false;
       startBtn.textContent = "Play again";
+      SoundFX.win();
     }
   }
 
@@ -1140,12 +1644,12 @@ function tick(now) {
 startBtn.addEventListener("click", startRound);
 winReplayBtn.addEventListener("click", startRound);
 themeToggleBtn.addEventListener("click", cycleTheme);
+soundToggleBtn.addEventListener("click", toggleSound);
 
 shipButtons.forEach(btn => {
   btn.addEventListener("click", () => selectShip(Number(btn.dataset.ship), true));
 });
 
-// Continuous press-and-hold support for on-screen buttons
 for (const button of document.querySelectorAll("[data-hold]")) {
   const action = button.dataset.hold;
   const startHold = event => {
@@ -1164,10 +1668,8 @@ for (const button of document.querySelectorAll("[data-hold]")) {
 
 window.addEventListener("keydown", event => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  if (event.code === "KeyT") {
-    cycleTheme();
-    return;
-  }
+  if (event.code === "KeyT") { cycleTheme(); return; }
+  if (event.code === "KeyM") { toggleSound(); return; }
   if (event.code === "Digit1") { selectShip(0, true); return; }
   if (event.code === "Digit2") { selectShip(1, true); return; }
   if (event.code === "Digit3") { selectShip(2, true); return; }
@@ -1231,12 +1733,17 @@ async function countVisit(url) {
 async function load() {
   let savedTheme = null;
   let savedShip = null;
+  let savedMuted = false;
   try {
     savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
     savedShip = localStorage.getItem(SHIP_STORAGE_KEY);
+    savedMuted = localStorage.getItem(MUTE_STORAGE_KEY) === "1";
   } catch {
     // Ignore storage errors
   }
+  SoundFX.setMuted(savedMuted);
+  updateSoundButton();
+
   const initialTheme = Math.max(0, THEMES.findIndex(t => t.id === savedTheme));
   const initialShip = savedShip !== null ? Number(savedShip) : 0;
   shipIndex = Number.isInteger(initialShip) ? ((initialShip % 3) + 3) % 3 : 0;
@@ -1246,8 +1753,9 @@ async function load() {
   if (!response.ok) throw new Error("Contribution calendar unavailable");
   const { cells: calendar, asOf, counterUrl } = await response.json();
   cells = calendar.map(([col, r, count, level]) => ({
-    col, x: columnX(col), y: rowY(r), row: r, count, level, destroyed: false,
+    col, x: columnX(col), y: rowY(r), row: r, count, level, destroyed: false, powerup: null,
   }));
+  assignRandomPowerups();
   startBtn.disabled = !cells.length;
   statusEl.textContent = cells.length
     ? `Calendar updated ${asOf} · Ready to launch.`
