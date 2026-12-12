@@ -28,7 +28,7 @@
       <p class="subtitle">Blast through Said’s GitHub contribution calendar, shatter active-day targets, and catch drifting drops for bonus points.</p>
     </section>
 
-    <section class="hud" aria-label="Score, ship selector, and telemetry">
+    <section class="hud" aria-label="Score, timer, and spaceship selector">
       <div class="hud-left">
         <div class="hud-item">
           <span class="hud-k">Score</span>
@@ -44,19 +44,16 @@
         </div>
       </div>
 
-      <div class="hud-ships" role="group" aria-label="Choose spaceship">
-        <span class="hud-k">Ship</span>
-        <div class="ship-picker">
-          <button class="ship-btn is-active" type="button" data-ship="0" aria-label="Interceptor" title="Interceptor (1)">
-            <canvas class="ship-preview" width="54" height="30" aria-hidden="true"></canvas>
-          </button>
-          <button class="ship-btn" type="button" data-ship="1" aria-label="Vanguard" title="Vanguard (2)">
-            <canvas class="ship-preview" width="54" height="30" aria-hidden="true"></canvas>
-          </button>
-          <button class="ship-btn" type="button" data-ship="2" aria-label="Delta" title="Delta (3)">
-            <canvas class="ship-preview" width="54" height="30" aria-hidden="true"></canvas>
-          </button>
-        </div>
+      <div class="ship-picker" role="group" aria-label="Choose spaceship">
+        <button class="ship-btn is-active" type="button" data-ship="0" aria-label="Interceptor — Twin alternating cannon, balanced speed" title="Interceptor · Twin alternating (1)">
+          <canvas class="ship-preview" width="52" height="28" aria-hidden="true"></canvas>
+        </button>
+        <button class="ship-btn" type="button" data-ship="1" aria-label="Vanguard — Heavy twin cannon, steady speed" title="Vanguard · Heavy twin alternating (2)">
+          <canvas class="ship-preview" width="52" height="28" aria-hidden="true"></canvas>
+        </button>
+        <button class="ship-btn" type="button" data-ship="2" aria-label="Delta — Rapid single cannon, fastest speed" title="Delta · Fast single laser (3)">
+          <canvas class="ship-preview" width="52" height="28" aria-hidden="true"></canvas>
+        </button>
       </div>
     </section>
 
@@ -65,8 +62,9 @@
       <div class="crt-overlay" aria-hidden="true"></div>
       <div id="win-banner" class="win-banner" hidden>
         <div class="win-card">
-          <p id="win-title" class="win-title">WIN / SCORE = 0</p>
-          <p id="win-sub" class="win-sub">Sector cleared</p>
+          <p class="win-title">WIN</p>
+          <p id="win-score" class="win-score">SCORE = 0</p>
+          <p id="win-sub" class="win-sub">All targets cleared</p>
           <button id="win-replay" class="btn-primary" type="button">Play again</button>
         </div>
       </div>
@@ -75,16 +73,16 @@
     <div class="controls">
       <button id="start" class="btn-primary" type="button" disabled>Start game</button>
       <div class="pad-group">
-        <button type="button" data-dx="-1" aria-label="Move left">←</button>
-        <button type="button" data-move="-1" aria-label="Move up">↑</button>
-        <button type="button" data-move="1" aria-label="Move down">↓</button>
-        <button type="button" data-dx="1" aria-label="Move right">→</button>
-        <button id="fire" class="btn-fire" type="button">Fire</button>
+        <button type="button" data-hold="left" aria-label="Move left">←</button>
+        <button type="button" data-hold="up" aria-label="Move up">↑</button>
+        <button type="button" data-hold="down" aria-label="Move down">↓</button>
+        <button type="button" data-hold="right" aria-label="Move right">→</button>
+        <button id="fire" class="btn-fire" type="button" data-hold="fire">Fire</button>
       </div>
     </div>
 
     <footer>
-      <p>Move with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>), fire with <kbd>Space</kbd>, switch ships with <kbd>1</kbd>–<kbd>3</kbd>, and cycle themes with <kbd>T</kbd> or the round button.</p>
+      <p>Move smoothly with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>), hold <kbd>Space</kbd> to fire, switch ships with <kbd>1</kbd>–<kbd>3</kbd>, and cycle themes with <kbd>T</kbd>.</p>
       <p id="visitors" hidden></p>
     </footer>
   </main>
