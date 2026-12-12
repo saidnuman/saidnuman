@@ -11,11 +11,18 @@
   <main class="shell">
     <header class="topbar">
       <a class="back-link" href="https://github.com/saidnuman">↖ Said Numan on GitHub</a>
-      <div class="theme-switcher">
+      <div class="topbar-actions">
         <span id="theme-label" class="theme-label">Neon Cyber</span>
         <button
+          id="sound-toggle"
+          class="icon-btn"
+          type="button"
+          aria-label="Toggle sound effects"
+          title="Sound on/off (M)"
+        ></button>
+        <button
           id="theme-toggle"
-          class="theme-btn"
+          class="icon-btn theme-btn"
           type="button"
           aria-label="Switch visual theme"
           title="Switch theme (T)"
@@ -25,7 +32,7 @@
 
     <section class="hero">
       <h1>Gaming</h1>
-      <p class="subtitle">Blast through Said’s GitHub contribution calendar, shatter active-day targets, and catch drifting drops for bonus points.</p>
+      <p class="subtitle">Blast through Said’s GitHub contribution calendar, shatter active-day targets, grab power-ups, and catch drifting drops for bonus points.</p>
     </section>
 
     <section class="hud" aria-label="Score, timer, and spaceship selector">
@@ -60,6 +67,7 @@
     <div class="stage-wrap">
       <canvas id="game" width="1120" height="320" aria-label="Space shooter arena with seven rows of contribution targets"></canvas>
       <div class="crt-overlay" aria-hidden="true"></div>
+      <div id="buff-bar" class="buff-bar" aria-live="polite"></div>
       <div id="win-banner" class="win-banner" hidden>
         <div class="win-card">
           <p class="win-title">WIN</p>
@@ -82,7 +90,7 @@
     </div>
 
     <footer>
-      <p>Move smoothly with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>), hold <kbd>Space</kbd> to fire, switch ships with <kbd>1</kbd>–<kbd>3</kbd>, and cycle themes with <kbd>T</kbd>.</p>
+      <p>Move with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>), hold <kbd>Space</kbd> to fire, switch ships with <kbd>1</kbd>–<kbd>3</kbd>, toggle sound with <kbd>M</kbd>, and cycle themes with <kbd>T</kbd>.</p>
       <p id="visitors" hidden></p>
     </footer>
   </main>
