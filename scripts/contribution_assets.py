@@ -79,9 +79,8 @@ def firing_route(cells, seed):
             time += .05
 
 
-def arcade_preview(path, cells, seed):
-    content = text(24, 34, "CONTRIBUTION ARCADE", 18)
-    content += text(976, 34, "PLAY →", 15, "end")
+def arcade_preview(path, cells, seed):    
+    content = text(976, 34, "PLAY →", 15, "end")
     content += text(24, 222, "Clear empty days · Keep contribution days lit", 13)
     route = list(firing_route(cells, seed))
     hits = {}
@@ -126,7 +125,7 @@ def arcade_preview(path, cells, seed):
         ship = '<set attributeName="transform" to="translate(0 57)"/>'
     content += "".join(projectiles)
     content += f'<path d="M22 60L53 69L22 78L29 69Z" fill="#75e3db">{ship}</path>'
-    write_svg(path, 1000, 244, "Contribution Arcade preview", content)
+    write_svg(path, 1000, 244, "Gaming preview", content)
 
 
 def generate(root, login, start, today):
