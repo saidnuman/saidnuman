@@ -128,10 +128,10 @@ body {
   text-decoration: underline;
 }
 
-.theme-switcher {
+.topbar-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.55rem;
 }
 
 .theme-label {
@@ -142,7 +142,7 @@ body {
   color: var(--muted);
 }
 
-.theme-btn {
+.icon-btn {
   width: 36px;
   height: 36px;
   min-height: 36px;
@@ -156,19 +156,28 @@ body {
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 0 14px var(--bg-glow-1);
-  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.icon-btn:hover {
+  background: var(--btn-hover);
+  transform: scale(1.08);
 }
 
 .theme-btn:hover {
-  background: var(--btn-hover);
   transform: scale(1.08) rotate(18deg);
 }
 
-.theme-btn:active {
-  transform: scale(0.95) rotate(36deg);
+.icon-btn:active {
+  transform: scale(0.95);
 }
 
-.theme-btn svg {
+.icon-btn.is-muted {
+  opacity: 0.55;
+  color: var(--muted);
+}
+
+.icon-btn svg {
   width: 17px;
   height: 17px;
   display: block;
@@ -187,7 +196,7 @@ body {
   margin: 0 0 0.9rem;
   color: var(--muted);
   line-height: 1.48;
-  max-width: 76ch;
+  max-width: 78ch;
 }
 
 .hud {
@@ -310,6 +319,28 @@ body {
       transparent 3px
     );
   transition: opacity 0.25s ease;
+}
+
+.buff-bar {
+  pointer-events: none;
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.buff-pill {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgba(6, 12, 22, 0.78);
+  backdrop-filter: blur(4px);
 }
 
 .win-banner {
