@@ -25,46 +25,66 @@
 
     <section class="hero">
       <h1>Gaming</h1>
-      <p class="subtitle">Clear empty squares from Said’s GitHub contribution calendar. Active days stay lit.</p>
+      <p class="subtitle">Blast through Said’s GitHub contribution calendar, shatter active-day targets, and catch drifting drops for bonus points.</p>
     </section>
 
-    <section class="hud" aria-label="Game telemetry">
-      <div class="hud-item hud-status">
-        <span class="hud-k">Status</span>
-        <span id="status" class="hud-v" role="status">Loading the contribution calendar…</span>
-      </div>
-      <div class="hud-metrics">
+    <section class="hud" aria-label="Score, ship selector, and telemetry">
+      <div class="hud-left">
         <div class="hud-item">
-          <span class="hud-k">Cleared</span>
-          <span id="hud-cleared" class="hud-v">0</span>
-        </div>
-        <div class="hud-item">
-          <span class="hud-k">Remaining</span>
-          <span id="hud-remaining" class="hud-v">—</span>
+          <span class="hud-k">Score</span>
+          <span id="hud-score" class="hud-v hud-score-val">0</span>
         </div>
         <div class="hud-item">
           <span class="hud-k">Time</span>
           <span id="hud-time" class="hud-v">00:00</span>
         </div>
+        <div class="hud-item hud-status">
+          <span class="hud-k">Status</span>
+          <span id="status" class="hud-v" role="status">Loading the contribution calendar…</span>
+        </div>
+      </div>
+
+      <div class="hud-ships" role="group" aria-label="Choose spaceship">
+        <span class="hud-k">Ship</span>
+        <div class="ship-picker">
+          <button class="ship-btn is-active" type="button" data-ship="0" aria-label="Interceptor" title="Interceptor (1)">
+            <canvas class="ship-preview" width="54" height="30" aria-hidden="true"></canvas>
+          </button>
+          <button class="ship-btn" type="button" data-ship="1" aria-label="Vanguard" title="Vanguard (2)">
+            <canvas class="ship-preview" width="54" height="30" aria-hidden="true"></canvas>
+          </button>
+          <button class="ship-btn" type="button" data-ship="2" aria-label="Delta" title="Delta (3)">
+            <canvas class="ship-preview" width="54" height="30" aria-hidden="true"></canvas>
+          </button>
+        </div>
       </div>
     </section>
 
     <div class="stage-wrap">
-      <canvas width="960" height="256" aria-label="Arcade field with seven rows of contribution squares"></canvas>
+      <canvas id="game" width="1120" height="320" aria-label="Space shooter arena with seven rows of contribution targets"></canvas>
       <div class="crt-overlay" aria-hidden="true"></div>
+      <div id="win-banner" class="win-banner" hidden>
+        <div class="win-card">
+          <p id="win-title" class="win-title">WIN / SCORE = 0</p>
+          <p id="win-sub" class="win-sub">Sector cleared</p>
+          <button id="win-replay" class="btn-primary" type="button">Play again</button>
+        </div>
+      </div>
     </div>
 
     <div class="controls">
       <button id="start" class="btn-primary" type="button" disabled>Start game</button>
       <div class="pad-group">
+        <button type="button" data-dx="-1" aria-label="Move left">←</button>
         <button type="button" data-move="-1" aria-label="Move up">↑</button>
         <button type="button" data-move="1" aria-label="Move down">↓</button>
+        <button type="button" data-dx="1" aria-label="Move right">→</button>
         <button id="fire" class="btn-fire" type="button">Fire</button>
       </div>
     </div>
 
     <footer>
-      <p>Use <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>W</kbd> <kbd>S</kbd>) to move, <kbd>Space</kbd> to fire, and <kbd>T</kbd> or the round button to switch themes.</p>
+      <p>Move with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>), fire with <kbd>Space</kbd>, switch ships with <kbd>1</kbd>–<kbd>3</kbd>, and cycle themes with <kbd>T</kbd> or the round button.</p>
       <p id="visitors" hidden></p>
     </footer>
   </main>
