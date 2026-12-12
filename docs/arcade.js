@@ -192,50 +192,53 @@ function drawPolygon(c, cx, cy, r, sides, rotation = 0) {
   c.closePath();
 }
 
-// Draw a theme-consistent power-up cell on the calendar grid
+// Draw a uniform mystery (?) power-up cell so its type stays hidden until broken
 function drawPowerupCell(c, cell, t, themeId) {
-  const pu = POWERUPS[cell.powerup];
   const x = cell.x;
   const y = cell.y;
-  const pulse = 0.72 + 0.28 * Math.sin(t * 6 + cell.col);
+  const pulse = 0.72 + 0.28 * Math.sin(t * 5.5 + cell.col * 0.6);
+  const accent = themeId === "retro" ? "#ffb000"
+    : themeId === "tactical" ? "#f59e0b"
+    : themeId === "minimal" ? "#fcd34d"
+    : "#facc15";
   c.save();
   if (themeId === "neon") {
     c.shadowBlur = 10 * pulse;
-    c.shadowColor = pu.color;
-    c.fillStyle = "rgba(12, 20, 38, 0.9)";
-    c.strokeStyle = pu.color;
+    c.shadowColor = accent;
+    c.fillStyle = "rgba(26, 20, 42, 0.92)";
+    c.strokeStyle = accent;
     c.lineWidth = 1.5;
     roundRectPath(c, x - 0.5, y - 9.5, 14, 19, 3.5);
     c.fill();
     c.stroke();
   } else if (themeId === "tactical") {
-    c.fillStyle = "#0e1d2b";
-    c.strokeStyle = pu.color;
+    c.fillStyle = "#162230";
+    c.strokeStyle = accent;
     c.lineWidth = 1.3;
-    drawPolygon(c, x + 6.5, y, 7.6, 6, Math.PI / 6);
+    drawPolygon(c, x + 6.5, y, 7.5, 6, Math.PI / 6);
     c.fill();
     c.stroke();
   } else if (themeId === "retro") {
     const rx = Math.round(x);
     const ry = Math.round(y - 9);
-    c.fillStyle = "#0b140b";
+    c.fillStyle = "#181408";
     c.fillRect(rx, ry, 13, 18);
-    c.strokeStyle = pulse > 0.85 ? "#ffffff" : pu.color;
+    c.strokeStyle = pulse > 0.86 ? "#ffffff" : accent;
     c.lineWidth = 2;
     c.strokeRect(rx + 1, ry + 1, 11, 16);
   } else {
-    c.fillStyle = "rgba(22, 32, 48, 0.95)";
-    c.strokeStyle = pu.color;
+    c.fillStyle = "rgba(28, 36, 52, 0.95)";
+    c.strokeStyle = accent;
     c.lineWidth = 1.4;
     roundRectPath(c, x, y - 9, 13, 18, 5);
     c.fill();
     c.stroke();
   }
-  c.fillStyle = pu.color;
-  c.font = "800 9px ui-monospace, monospace";
+  c.fillStyle = accent;
+  c.font = "800 10px ui-monospace, monospace";
   c.textAlign = "center";
   c.textBaseline = "middle";
-  c.fillText(pu.glyph, x + 6.5, y + 0.5);
+  c.fillText("?", x + 6.5, y + 0.5);
   c.restore();
 }
 
@@ -1212,19 +1215,43 @@ function updateHud() {
   }
 }
 
+function cryptoRandInt(max) {
+  if (max <= 1) return 0;
+  if (globalThis.crypto && crypto.getRandomValues) {
+    const buf = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / max) * max;
+    let r;
+    do {
+      crypto.getRandomValues(buf);
+      r = buf[0];
+    } while (r >= limit);
+    return r % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+
+function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = cryptoRandInt(i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 function assignRandomPowerups() {
   for (const cell of cells) cell.powerup = null;
   if (!cells.length) return;
-  const indices = cells.map((_, i) => i);
-  for (let i = indices.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [indices[i], indices[j]] = [indices[j], indices[i]];
+  // 2 of each of the 7 power-ups = 14 squares
+  const pool = shuffleInPlace([...POWERUP_KEYS, ...POWERUP_KEYS]);
+  const emptyCells = shuffleInPlace(cells.filter(cell => cell.count === 0));
+  const chosen = emptyCells.slice(0, pool.length);
+  // Only include active contribution days if fewer than 14 empty squares exist
+  if (chosen.length < pool.length) {
+    const activeCells = shuffleInPlace(cells.filter(cell => cell.count > 0));
+    chosen.push(...activeCells.slice(0, pool.length - chosen.length));
   }
-  // 2 of each of the 7 power-ups = 14 random squares
-  const pool = [...POWERUP_KEYS, ...POWERUP_KEYS];
-  const limit = Math.min(pool.length, indices.length);
-  for (let k = 0; k < limit; k++) {
-    cells[indices[k]].powerup = pool[k];
+  for (let k = 0; k < chosen.length; k++) {
+    chosen[k].powerup = pool[k];
   }
 }
 
@@ -1755,7 +1782,6 @@ async function load() {
   cells = calendar.map(([col, r, count, level]) => ({
     col, x: columnX(col), y: rowY(r), row: r, count, level, destroyed: false, powerup: null,
   }));
-  assignRandomPowerups();
   startBtn.disabled = !cells.length;
   statusEl.textContent = cells.length
     ? `Calendar updated ${asOf} · Ready to launch.`
