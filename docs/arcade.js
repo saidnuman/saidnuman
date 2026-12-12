@@ -8,7 +8,7 @@ const timeEl = document.querySelector("#hud-time");
 const themeToggleBtn = document.querySelector("#theme-toggle");
 const themeLabelEl = document.querySelector("#theme-label");
 const winBannerEl = document.querySelector("#win-banner");
-const winTitleEl = document.querySelector("#win-title");
+const winScoreEl = document.querySelector("#win-score");
 const winSubEl = document.querySelector("#win-sub");
 const winReplayBtn = document.querySelector("#win-replay");
 const shipButtons = [...document.querySelectorAll(".ship-btn")];
@@ -21,10 +21,46 @@ const rowY = row => 42 + row * 39;
 const columnX = col => 192 + col * 17;
 const SHIP_MIN_X = 34;
 const SHIP_MAX_X = 148;
+const SHIP_MIN_Y = rowY(0);
+const SHIP_MAX_Y = rowY(6);
 const FLIGHT_ZONE_X = 174;
-const SHIP_SPEED_X = 240;
-const SHOT_SPEED_X = 780;
+const SHOT_SPEED_X = 820;
 const DROP_SPEED_X = 135;
+
+// Per-ship movement speed, weapon layout, and fire rate
+// Dual barrels stay within +/-5..6px so shots remain cleanly inside the 18px target row bounds
+const SHIP_SPECS = [
+  // 0: Interceptor (medium size, balanced speed, alternating twin wing cannons)
+  { name: "Interceptor", speedX: 255, speedY: 270, cooldown: 92, barrels: [-5, 5], width: 2.8, length: 15 },
+  // 1: Vanguard (heavy cruiser, slower/steadier, alternating heavy twin cannons)
+  { name: "Vanguard", speedX: 195, speedY: 210, cooldown: 105, barrels: [-6, 6], width: 3.4, length: 17 },
+  // 2: Delta (lightest/fastest dart, single rapid center cannon)
+  { name: "Delta", speedX: 325, speedY: 345, cooldown: 72, barrels: [0], width: 2.3, length: 16 },
+];
+
+// Per-theme, per-ship laser colors [tail/glow, core]
+const SHIP_SHOT_COLORS = {
+  neon: [
+    { glow: "#5eead4", mid: "#22d3ee", tip: "#ecfeff" }, // Interceptor: cyan plasma
+    { glow: "#e879f9", mid: "#d946ef", tip: "#fdf4ff" }, // Vanguard: magenta heavy plasma
+    { glow: "#facc15", mid: "#fde047", tip: "#fefce8" }, // Delta: solar gold needle
+  ],
+  tactical: [
+    { glow: "#5eead4", mid: "#2dd4bf", tip: "#ffffff" }, // Interceptor: teal railgun
+    { glow: "#38bdf8", mid: "#0ea5e9", tip: "#e0f2fe" }, // Vanguard: cobalt heavy slug
+    { glow: "#a7f3d0", mid: "#6ee7b7", tip: "#ffffff" }, // Delta: emerald tracer
+  ],
+  retro: [
+    { glow: "#ffb000", mid: "#ffb000", tip: "#ffffff" }, // Interceptor: arcade amber
+    { glow: "#39ff14", mid: "#39ff14", tip: "#e4ffe0" }, // Vanguard: phosphor green
+    { glow: "#ff5500", mid: "#ff6b1a", tip: "#fff3b0" }, // Delta: retro orange-red
+  ],
+  minimal: [
+    { glow: "#7dd3fc", mid: "#7dd3fc", tip: "#f0f9ff" }, // Interceptor: ice blue
+    { glow: "#c4b5fd", mid: "#a78bfa", tip: "#f5f3ff" }, // Vanguard: soft violet
+    { glow: "#e2e8f0", mid: "#cbd5e1", tip: "#ffffff" }, // Delta: pearl white
+  ],
+};
 
 // Starfield / ambient particle seeds
 const stars = Array.from({ length: 85 }, (_, i) => ({
@@ -169,7 +205,7 @@ const SHIPS = {
       c.fill();
       c.stroke();
 
-      c.strokeStyle = "#e879f9";
+      c.strokeStyle = "#fde047";
       c.beginPath();
       c.moveTo(sx - 4, y);
       c.lineTo(sx + 14, y);
@@ -231,8 +267,8 @@ const SHIPS = {
       c.strokeStyle = "#38bdf8";
       c.lineWidth = 1.5;
       c.beginPath();
-      c.moveTo(sx + 18, y - 4);
-      c.lineTo(sx + 18, y + 4);
+      c.moveTo(sx + 18, y - 5);
+      c.lineTo(sx + 18, y + 5);
       c.lineTo(sx + 5, y + 9);
       c.lineTo(sx - 13, y + 9);
       c.lineTo(sx - 13, y - 9);
@@ -241,7 +277,7 @@ const SHIPS = {
       c.fill();
       c.stroke();
 
-      c.fillStyle = "#5eead4";
+      c.fillStyle = "#38bdf8";
       c.fillRect(sx + 2, y - 3, 7, 6);
       c.restore();
     },
@@ -250,7 +286,7 @@ const SHIPS = {
       const sx = x - recoil;
       const plume = 8 + Math.sin(t * 26) * 2;
       c.save();
-      c.strokeStyle = "#38bdf8";
+      c.strokeStyle = "#6ee7b7";
       c.lineWidth = 1.8;
       c.beginPath();
       c.moveTo(sx - 9, y);
@@ -258,7 +294,7 @@ const SHIPS = {
       c.stroke();
 
       c.fillStyle = "#102330";
-      c.strokeStyle = "#5eead4";
+      c.strokeStyle = "#6ee7b7";
       c.lineWidth = 1.5;
       c.beginPath();
       c.moveTo(sx + 22, y);
@@ -271,7 +307,7 @@ const SHIPS = {
       c.fill();
       c.stroke();
 
-      c.strokeStyle = "rgba(94, 234, 212, 0.7)";
+      c.strokeStyle = "rgba(110, 231, 183, 0.75)";
       c.beginPath();
       c.arc(sx + 2, y, 3, 0, Math.PI * 2);
       c.stroke();
@@ -330,7 +366,7 @@ const SHIPS = {
       const p = 2;
       const flicker = Math.floor(t * 20) % 2 === 0;
       c.save();
-      c.fillStyle = flicker ? "#39ff14" : "#ffb000";
+      c.fillStyle = flicker ? "#ff5500" : "#ffb000";
       c.fillRect(sx - 7 * p, sy - p, 2 * p, 2 * p);
 
       c.fillStyle = "#6bff4a";
@@ -339,14 +375,14 @@ const SHIPS = {
         [-3, 0, 12], [-4, 1, 9], [-4, 2, 6], [-5, 3, 4], [-5, 4, 2],
       ];
       for (const [rx, ry, rw] of rows) c.fillRect(sx + rx * p, sy + ry * p, rw * p, p);
-      c.fillStyle = "#ffb000";
+      c.fillStyle = "#ff5500";
       c.fillRect(sx + 2 * p, sy - p, 4 * p, 2 * p);
       c.restore();
     },
   ],
 
   minimal: [
-    // 0: Delta
+    // 0: Interceptor
     (c, x, y, t, recoil) => {
       const sx = x - recoil;
       const trail = 10 + Math.sin(t * 14) * 2;
@@ -396,7 +432,7 @@ const SHIPS = {
       c.closePath();
       c.fill();
 
-      c.fillStyle = "#7dd3fc";
+      c.fillStyle = "#a78bfa";
       c.beginPath();
       c.arc(sx + 4, y, 2.2, 0, Math.PI * 2);
       c.fill();
@@ -417,7 +453,7 @@ const SHIPS = {
       c.closePath();
       c.fill();
 
-      c.strokeStyle = "#7dd3fc";
+      c.strokeStyle = "#e2e8f0";
       c.lineWidth = 1.8;
       c.beginPath();
       c.moveTo(sx - 6, y);
@@ -432,7 +468,6 @@ const THEMES = [
   {
     id: "neon",
     name: "Neon Cyber",
-    smoothMove: true,
     palette: ["#1e2942", "#0f5156", "#0d7c74", "#1ec8ad", "#67f7dc"],
     particleColors: ["#5eead4", "#e879f9", "#fde047"],
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
@@ -454,7 +489,6 @@ const THEMES = [
         c.fill();
       }
 
-      // Subtle flight zone divider
       c.save();
       c.setLineDash([4, 6]);
       c.strokeStyle = "rgba(94, 234, 212, 0.16)";
@@ -477,7 +511,6 @@ const THEMES = [
         c.stroke();
         return;
       }
-      // Neon Energy Crystal for active days
       const cx = x + 6.5;
       const pulse = 1 + 0.08 * Math.sin(t * 4 + cell.col * 0.4);
       const r = (5.4 + cell.level * 0.7) * pulse;
@@ -523,19 +556,20 @@ const THEMES = [
       c.restore();
     },
     drawShot(c, shot) {
+      const colors = SHIP_SHOT_COLORS.neon[shot.shipIdx] || SHIP_SHOT_COLORS.neon[0];
       c.save();
       c.shadowBlur = 10;
-      c.shadowColor = "#fef08a";
-      const grad = c.createLinearGradient(shot.x - 12, shot.y, shot.x + 9, shot.y);
-      grad.addColorStop(0, "rgba(232, 121, 249, 0)");
-      grad.addColorStop(0.5, "#e879f9");
-      grad.addColorStop(1, "#fef9c3");
+      c.shadowColor = colors.glow;
+      const grad = c.createLinearGradient(shot.x - shot.length, shot.y, shot.x + 6, shot.y);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(0.55, colors.mid);
+      grad.addColorStop(1, colors.tip);
       c.strokeStyle = grad;
-      c.lineWidth = 3;
+      c.lineWidth = shot.width;
       c.lineCap = "round";
       c.beginPath();
-      c.moveTo(shot.x - 12, shot.y);
-      c.lineTo(shot.x + 9, shot.y);
+      c.moveTo(shot.x - shot.length, shot.y);
+      c.lineTo(shot.x + 6, shot.y);
       c.stroke();
       c.restore();
     },
@@ -543,7 +577,6 @@ const THEMES = [
   {
     id: "tactical",
     name: "Tactical HUD",
-    smoothMove: true,
     palette: ["#1b2838", "#124c4a", "#14756c", "#21ae9b", "#5eead4"],
     particleColors: ["#5eead4", "#38bdf8", "#cbd5e1"],
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/></svg>`,
@@ -602,7 +635,6 @@ const THEMES = [
         c.stroke();
         return;
       }
-      // Hexagonal Data Core for active days
       const cx = x + 6.5;
       const r = 5.6 + cell.level * 0.55;
       c.fillStyle = this.palette[cell.level];
@@ -629,16 +661,17 @@ const THEMES = [
       c.restore();
     },
     drawShot(c, shot) {
-      c.fillStyle = "#5eead4";
-      c.fillRect(shot.x - 5, shot.y - 1, 15, 2);
-      c.fillStyle = "#ffffff";
-      c.fillRect(shot.x + 6, shot.y - 1, 4, 2);
+      const colors = SHIP_SHOT_COLORS.tactical[shot.shipIdx] || SHIP_SHOT_COLORS.tactical[0];
+      const h = Math.max(2, Math.round(shot.width * 0.75));
+      c.fillStyle = colors.mid;
+      c.fillRect(shot.x - shot.length * 0.4, shot.y - h / 2, shot.length, h);
+      c.fillStyle = colors.tip;
+      c.fillRect(shot.x + shot.length * 0.35, shot.y - h / 2, 4, h);
     },
   },
   {
     id: "retro",
     name: "Retro CRT",
-    smoothMove: false,
     palette: ["#1a2b1a", "#195c19", "#248f24", "#30cc20", "#6bff4a"],
     particleColors: ["#39ff14", "#ffb000", "#ffffff"],
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="14" rx="1"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>`,
@@ -673,7 +706,6 @@ const THEMES = [
         c.fillRect(x + 11, y - 9, 2, 18);
         return;
       }
-      // 8-bit Pixel Invader sprite for active days
       const p = 2;
       const ox = x + 1;
       const oy = y - 6;
@@ -682,7 +714,6 @@ const THEMES = [
       c.fillRect(ox + p, oy, 4 * p, p);
       c.fillRect(ox, oy + p, 6 * p, 2 * p);
       c.fillRect(ox + p, oy + 3 * p, 4 * p, p);
-      // Legs toggle
       if (frame === 0) {
         c.fillRect(ox, oy + 4 * p, p, p);
         c.fillRect(ox + 5 * p, oy + 4 * p, p, p);
@@ -690,7 +721,6 @@ const THEMES = [
         c.fillRect(ox + p, oy + 4 * p, p, p);
         c.fillRect(ox + 4 * p, oy + 4 * p, p, p);
       }
-      // Eyes
       c.fillStyle = "#060b06";
       c.fillRect(ox + p, oy + p, p, p);
       c.fillRect(ox + 4 * p, oy + p, p, p);
@@ -705,17 +735,20 @@ const THEMES = [
       c.fillRect(dx - 2, dy - 2, 4, 4);
     },
     drawShot(c, shot) {
+      const colors = SHIP_SHOT_COLORS.retro[shot.shipIdx] || SHIP_SHOT_COLORS.retro[0];
+      const sx = Math.round(shot.x);
       const sy = Math.round(shot.y);
-      c.fillStyle = "#ffb000";
-      c.fillRect(Math.round(shot.x), sy - 2, 11, 4);
-      c.fillStyle = "#ffffff";
-      c.fillRect(Math.round(shot.x) + 7, sy - 1, 4, 2);
+      const h = shot.shipIdx === 1 ? 4 : 3;
+      const w = Math.round(shot.length * 0.72);
+      c.fillStyle = colors.mid;
+      c.fillRect(sx, sy - Math.floor(h / 2), w, h);
+      c.fillStyle = colors.tip;
+      c.fillRect(sx + w - 4, sy - 1, 4, 2);
     },
   },
   {
     id: "minimal",
     name: "Minimal Sci-Fi",
-    smoothMove: true,
     palette: ["#222c3c", "#1e4b63", "#256f91", "#3ba1c7", "#7dd3fc"],
     particleColors: ["#e2e8f0", "#7dd3fc", "#94a3b8"],
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>`,
@@ -751,7 +784,6 @@ const THEMES = [
         c.fill();
         return;
       }
-      // Luminous Orbital Node for active days
       const cx = x + 6.5;
       const r = 3.8 + cell.level * 0.6;
       c.save();
@@ -788,15 +820,17 @@ const THEMES = [
       c.restore();
     },
     drawShot(c, shot) {
-      const grad = c.createLinearGradient(shot.x - 14, shot.y, shot.x + 9, shot.y);
-      grad.addColorStop(0, "rgba(125, 211, 252, 0)");
-      grad.addColorStop(1, "#e0f2fe");
+      const colors = SHIP_SHOT_COLORS.minimal[shot.shipIdx] || SHIP_SHOT_COLORS.minimal[0];
+      const grad = c.createLinearGradient(shot.x - shot.length, shot.y, shot.x + 6, shot.y);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(0.6, colors.mid);
+      grad.addColorStop(1, colors.tip);
       c.strokeStyle = grad;
-      c.lineWidth = 2.5;
+      c.lineWidth = shot.width * 0.9;
       c.lineCap = "round";
       c.beginPath();
-      c.moveTo(shot.x - 14, shot.y);
-      c.lineTo(shot.x + 9, shot.y);
+      c.moveTo(shot.x - shot.length, shot.y);
+      c.lineTo(shot.x + 6, shot.y);
       c.stroke();
     },
   },
@@ -804,7 +838,7 @@ const THEMES = [
 
 let themeIndex = 0;
 let shipIndex = 0;
-let row = 3;
+let barrelToggle = 0;
 let shipX = 48;
 let shipY = rowY(3);
 let shipRecoil = 0;
@@ -819,10 +853,16 @@ let roundStart = 0;
 let elapsedMs = 0;
 let previousFrame = performance.now();
 let lastShot = 0;
-const keysHeld = { left: false, right: false };
+
+// Continuous input state so all 4 directions & fire work smoothly together
+const keysHeld = { up: false, down: false, left: false, right: false, fire: false };
 
 function activeTheme() {
   return THEMES[themeIndex];
+}
+
+function activeShipSpec() {
+  return SHIP_SPECS[shipIndex] || SHIP_SPECS[0];
 }
 
 function renderShipPreviews() {
@@ -834,8 +874,8 @@ function renderShipPreviews() {
     const pctx = previewCanvas.getContext("2d");
     pctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
     pctx.save();
-    pctx.translate(25, 15);
-    pctx.scale(0.86, 0.86);
+    pctx.translate(24, 14);
+    pctx.scale(0.82, 0.82);
     shipList[idx](pctx, 0, 0, 1.2, 0);
     pctx.restore();
   });
@@ -843,6 +883,7 @@ function renderShipPreviews() {
 
 function selectShip(index, persist = true) {
   shipIndex = ((index % 3) + 3) % 3;
+  barrelToggle = 0;
   renderShipPreviews();
   if (persist) {
     try {
@@ -911,6 +952,23 @@ function spawnPopup(x, y, text, color) {
   popups.push({ x, y, text, color, life: 0.65, maxLife: 0.65 });
 }
 
+function tryFire(now) {
+  const spec = activeShipSpec();
+  if (!running || now - lastShot < spec.cooldown) return;
+  lastShot = now;
+  shipRecoil = 3.5;
+  const barrelOffset = spec.barrels[barrelToggle % spec.barrels.length];
+  barrelToggle++;
+  const shotY = Math.max(SHIP_MIN_Y - 8, Math.min(SHIP_MAX_Y + 8, shipY + barrelOffset));
+  shots.push({
+    x: shipX + 21,
+    y: shotY,
+    shipIdx: shipIndex,
+    width: spec.width,
+    length: spec.length,
+  });
+}
+
 function draw(now) {
   const t = now / 1000;
   const theme = activeTheme();
@@ -967,7 +1025,6 @@ function startRound() {
   drops = [];
   particles = [];
   popups = [];
-  row = 3;
   shipX = 48;
   shipY = rowY(3);
   score = 0;
@@ -985,22 +1042,22 @@ function tick(now) {
   const delta = Math.min(now - previousFrame, 45) / 1000;
   previousFrame = now;
 
-  // Ship motion (vertical + horizontal within flight zone)
-  const targetY = rowY(row);
-  if (activeTheme().smoothMove) {
-    shipY += (targetY - shipY) * Math.min(1, delta * 22);
-  } else {
-    shipY = targetY;
-  }
   if (running) {
-    const moveDir = (keysHeld.right ? 1 : 0) - (keysHeld.left ? 1 : 0);
-    if (moveDir !== 0) {
-      shipX = Math.max(SHIP_MIN_X, Math.min(SHIP_MAX_X, shipX + moveDir * SHIP_SPEED_X * delta));
+    const spec = activeShipSpec();
+    const dx = (keysHeld.right ? 1 : 0) - (keysHeld.left ? 1 : 0);
+    const dy = (keysHeld.down ? 1 : 0) - (keysHeld.up ? 1 : 0);
+    if (dx !== 0) {
+      shipX = Math.max(SHIP_MIN_X, Math.min(SHIP_MAX_X, shipX + dx * spec.speedX * delta));
+    }
+    if (dy !== 0) {
+      shipY = Math.max(SHIP_MIN_Y, Math.min(SHIP_MAX_Y, shipY + dy * spec.speedY * delta));
+    }
+    if (keysHeld.fire) {
+      tryFire(now);
     }
   }
   shipRecoil = Math.max(0, shipRecoil - delta * 30);
 
-  // Particles & score popups
   for (const p of particles) {
     p.x += p.vx * delta;
     p.y += p.vy * delta;
@@ -1017,12 +1074,12 @@ function tick(now) {
   if (running) {
     elapsedMs = now - roundStart;
 
-    // Move shots & check hits against ALL remaining blocks
     for (const shot of shots) {
       const nextX = shot.x + delta * SHOT_SPEED_X;
       const target = cells.find(
-        cell => cell.row === shot.row && !cell.destroyed &&
-          cell.x >= shot.x - 6 && cell.x <= nextX + 4
+        cell => !cell.destroyed &&
+          Math.abs(shot.y - cell.y) <= 11.5 &&
+          cell.x + 13 >= shot.x - 4 && cell.x <= nextX + 4
       );
       if (target) {
         target.destroyed = true;
@@ -1051,10 +1108,9 @@ function tick(now) {
     }
     shots = shots.filter(shot => shot.x < canvas.width);
 
-    // Move drifting bonus drops toward the ship
     for (const drop of drops) {
       drop.x -= DROP_SPEED_X * delta;
-      if (Math.abs(drop.x - shipX) < 24 && Math.abs(drop.y - shipY) < 22) {
+      if (Math.abs(drop.x - shipX) < 25 && Math.abs(drop.y - shipY) < 23) {
         drop.collected = true;
         score += drop.value;
         spawnParticles(drop.x, drop.y, 1.2);
@@ -1065,14 +1121,13 @@ function tick(now) {
 
     updateHud();
 
-    // Win when all blocks are cleared AND no drifting drops remain
     const allCleared = cells.length > 0 && cells.every(cell => cell.destroyed);
     if (allCleared && drops.length === 0) {
       running = false;
       const formattedScore = score.toLocaleString();
-      statusEl.textContent = `WIN / SCORE = ${formattedScore} · Time ${formatTime(elapsedMs)}`;
-      winTitleEl.textContent = `WIN / SCORE = ${formattedScore}`;
-      winSubEl.textContent = `All targets cleared in ${formatTime(elapsedMs)}`;
+      statusEl.textContent = `WIN · SCORE = ${formattedScore}`;
+      winScoreEl.textContent = `SCORE = ${formattedScore}`;
+      winSubEl.textContent = `Cleared in ${formatTime(elapsedMs)}`;
       winBannerEl.hidden = false;
       startBtn.textContent = "Play again";
     }
@@ -1080,24 +1135,6 @@ function tick(now) {
 
   draw(now);
   requestAnimationFrame(tick);
-}
-
-function moveVertical(direction) {
-  if (running) row = Math.max(0, Math.min(6, row + direction));
-}
-
-function nudgeHorizontal(direction) {
-  if (running) {
-    shipX = Math.max(SHIP_MIN_X, Math.min(SHIP_MAX_X, shipX + direction * 24));
-  }
-}
-
-function fire() {
-  const now = performance.now();
-  if (!running || now - lastShot < 80) return;
-  lastShot = now;
-  shipRecoil = 4;
-  shots.push({ x: shipX + 22, y: rowY(row), row });
 }
 
 startBtn.addEventListener("click", startRound);
@@ -1108,13 +1145,22 @@ shipButtons.forEach(btn => {
   btn.addEventListener("click", () => selectShip(Number(btn.dataset.ship), true));
 });
 
-for (const button of document.querySelectorAll("[data-move]")) {
-  button.addEventListener("click", () => moveVertical(Number(button.dataset.move)));
+// Continuous press-and-hold support for on-screen buttons
+for (const button of document.querySelectorAll("[data-hold]")) {
+  const action = button.dataset.hold;
+  const startHold = event => {
+    event.preventDefault();
+    keysHeld[action] = true;
+    if (action === "fire") tryFire(performance.now());
+  };
+  const endHold = () => {
+    keysHeld[action] = false;
+  };
+  button.addEventListener("pointerdown", startHold);
+  button.addEventListener("pointerup", endHold);
+  button.addEventListener("pointerleave", endHold);
+  button.addEventListener("pointercancel", endHold);
 }
-for (const button of document.querySelectorAll("[data-dx]")) {
-  button.addEventListener("click", () => nudgeHorizontal(Number(button.dataset.dx)));
-}
-document.querySelector("#fire").addEventListener("click", fire);
 
 window.addEventListener("keydown", event => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -1125,13 +1171,13 @@ window.addEventListener("keydown", event => {
   if (event.code === "Digit1") { selectShip(0, true); return; }
   if (event.code === "Digit2") { selectShip(1, true); return; }
   if (event.code === "Digit3") { selectShip(2, true); return; }
-  if (!running) return;
+
   if (event.code === "ArrowUp" || event.code === "KeyW") {
     event.preventDefault();
-    moveVertical(-1);
+    keysHeld.up = true;
   } else if (event.code === "ArrowDown" || event.code === "KeyS") {
     event.preventDefault();
-    moveVertical(1);
+    keysHeld.down = true;
   } else if (event.code === "ArrowLeft" || event.code === "KeyA") {
     event.preventDefault();
     keysHeld.left = true;
@@ -1140,13 +1186,21 @@ window.addEventListener("keydown", event => {
     keysHeld.right = true;
   } else if (event.code === "Space") {
     event.preventDefault();
-    fire();
+    keysHeld.fire = true;
+    tryFire(performance.now());
   }
 });
 
 window.addEventListener("keyup", event => {
+  if (event.code === "ArrowUp" || event.code === "KeyW") keysHeld.up = false;
+  if (event.code === "ArrowDown" || event.code === "KeyS") keysHeld.down = false;
   if (event.code === "ArrowLeft" || event.code === "KeyA") keysHeld.left = false;
   if (event.code === "ArrowRight" || event.code === "KeyD") keysHeld.right = false;
+  if (event.code === "Space") keysHeld.fire = false;
+});
+
+window.addEventListener("blur", () => {
+  keysHeld.up = keysHeld.down = keysHeld.left = keysHeld.right = keysHeld.fire = false;
 });
 
 async function countVisit(url) {
