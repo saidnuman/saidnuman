@@ -69,7 +69,9 @@ I build and explore projects in robotics, CAD and motion control. My projects sp
 
 <a href="https://saidnuman.github.io/saidnuman/"><img src="./assets/contribution-arcade.svg" width="100%" loading="lazy" alt="Gaming preview"></a>
 
-[Play](https://saidnuman.github.io/saidnuman/) · Clear empty days and keep the contribution days lit.
+<p align="center">
+  <a href="https://saidnuman.github.io/saidnuman/"><img src="./assets/arcade-play-button.svg" height="42" alt="Play Contribution Arcade"></a>
+</p>
 
 <!-- VISITORS:START -->
 
