@@ -127,25 +127,25 @@ def firing_route(cells, seed):
             time += 0.12
 
 
-def _starfield(seed):
+def _starfield(seed, height=176):
     rng = Random(f"gh-dark-stars-{seed}")
     far = []
     near = []
-    for _ in range(38):
+    for _ in range(34):
         sx = rng.randint(4, 996)
-        sy = rng.randint(6, 238)
+        sy = rng.randint(6, height - 6)
         s = rng.choice((1.2, 1.6))
         op = rng.choice(("0.18", "0.28", "0.40"))
         far.append(f'<rect x="{sx}" y="{sy}" width="{s}" height="{s}" fill="#8b949e" opacity="{op}"/>')
-    for _ in range(20):
+    for _ in range(18):
         sx = rng.randint(4, 996)
-        sy = rng.randint(8, 236)
+        sy = rng.randint(8, height - 8)
         color = rng.choice(("#58a6ff", "#39d353", "#e6edf3", "#e3b341"))
         s = rng.choice((1.5, 2.0))
         near.append(f'<rect x="{sx}" y="{sy}" width="{s}" height="{s}" fill="{color}" opacity="0.52"/>')
     for _ in range(5):
         sx = rng.randint(20, 960)
-        sy = rng.randint(24, 218)
+        sy = rng.randint(16, height - 16)
         w = rng.randint(10, 22)
         color = rng.choice(("#58a6ff", "#39d353"))
         near.append(f'<rect x="{sx}" y="{sy}" width="{w}" height="1.2" fill="{color}" opacity="0.20"/>')
@@ -196,10 +196,49 @@ def _explosion(cx, cy, hit_time, mode, total_dur):
     return flash + ring + sparks
 
 
-def arcade_preview(path, cells, seed):
+def arcade_play_button(path):
+    """Render a standalone GitHub Dark + Retro CRT PLAY button SVG."""
     defs = (
         '<defs>'
-        '<clipPath id="f"><rect width="1000" height="244" rx="14"/></clipPath>'
+        '<linearGradient id="pbg" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0%" stop-color="#1f6feb" stop-opacity="0.24"/>'
+        '<stop offset="100%" stop-color="#161b22"/>'
+        '</linearGradient>'
+        '<linearGradient id="pbrd" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0%" stop-color="#58a6ff"/>'
+        '<stop offset="100%" stop-color="#39d353"/>'
+        '</linearGradient>'
+        '<pattern id="pscan" width="4" height="3" patternUnits="userSpaceOnUse">'
+        '<rect width="4" height="1" fill="#010409" opacity="0.22"/>'
+        '</pattern>'
+        '<filter id="pglw" x="-20%" y="-20%" width="140%" height="140%">'
+        '<feGaussianBlur stdDeviation="1.8" result="b"/>'
+        '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>'
+        '</filter>'
+        '</defs>'
+    )
+    body = (
+        '<rect x="1.5" y="1.5" width="177" height="39" rx="9" fill="#0d1117"/>'
+        '<rect x="1.5" y="1.5" width="177" height="39" rx="9" fill="url(#pbg)"/>'
+        '<rect x="1.5" y="1.5" width="177" height="39" rx="9" fill="url(#pscan)"/>'
+        '<rect x="1.5" y="1.5" width="177" height="39" rx="9" fill="none" stroke="url(#pbrd)" stroke-width="1.5" filter="url(#pglw)">'
+        '<animate attributeName="stroke-opacity" values="0.6;1;0.6" dur="1.8s" repeatCount="indefinite"/>'
+        '</rect>'
+        '<circle cx="30" cy="21" r="3.5" fill="#39d353" filter="url(#pglw)">'
+        '<animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/>'
+        '</circle>'
+        '<text x="98" y="25.5" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" '
+        'font-size="14" font-weight="700" text-anchor="middle" letter-spacing="1.6" fill="#f0f6fc">PLAY ▶</text>'
+    )
+    write_svg(path, 180, 42, "Play Contribution Arcade", body, defs=defs, raw=True)
+
+
+def arcade_preview(path, cells, seed):
+    height = 176
+    y_base = 24
+    defs = (
+        '<defs>'
+        f'<clipPath id="f"><rect width="1000" height="{height}" rx="14"/></clipPath>'
         '<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
         '<stop offset="0%" stop-color="#0d1117"/>'
         '<stop offset="55%" stop-color="#111722"/>'
@@ -219,10 +258,6 @@ def arcade_preview(path, cells, seed):
         '<stop offset="0%" stop-color="#30363d"/>'
         '<stop offset="50%" stop-color="#58a6ff" stop-opacity="0.55"/>'
         '<stop offset="100%" stop-color="#39d353" stop-opacity="0.60"/>'
-        '</linearGradient>'
-        '<linearGradient id="btn" x1="0" y1="0" x2="0" y2="1">'
-        '<stop offset="0%" stop-color="#1f6feb" stop-opacity="0.24"/>'
-        '<stop offset="100%" stop-color="#161b22"/>'
         '</linearGradient>'
         '<linearGradient id="hull" x1="0" y1="0" x2="1" y2="0">'
         '<stop offset="0%" stop-color="#1f6feb"/>'
@@ -245,36 +280,14 @@ def arcade_preview(path, cells, seed):
     )
 
     bg_layer = (
-        '<rect width="1000" height="244" fill="url(#bg)"/>'
-        f'{_starfield(seed)}'
-        '<rect width="1000" height="244" fill="url(#crt)"/>'
-        '<rect x="0" y="-44" width="1000" height="44" fill="url(#sweep)">'
-        '<animateTransform attributeName="transform" type="translate" from="0 0" to="0 288" '
-        'dur="7.5s" repeatCount="indefinite"/></rect>'
-        '<line x1="68" y1="50" x2="68" y2="196" stroke="#30363d" stroke-opacity="0.9" '
-        'stroke-width="1" stroke-dasharray="3 5"/>'
-    )
-
-    hud_layer = (
-        '<g font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">'
-        '<circle cx="28" cy="27" r="3.5" fill="#39d353" filter="url(#glw)">'
-        '<animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite"/></circle>'
-        '<text x="40" y="31" font-size="13" font-weight="700" letter-spacing="1.4" fill="#e6edf3">CONTRIBUTION ARCADE</text>'
-        '<rect x="234" y="18" width="84" height="18" rx="4" fill="#161b22" stroke="#30363d" stroke-width="1"/>'
-        '<text x="276" y="30" font-size="9.5" font-weight="700" text-anchor="middle" letter-spacing="0.9" fill="#79c0ff">RETRO CRT</text>'
-        '<g filter="url(#glw)">'
-        '<rect x="874" y="13" width="104" height="28" rx="6" fill="url(#btn)" stroke="#39d353" stroke-width="1.4">'
-        '<animate attributeName="stroke-opacity" values="0.55;1;0.55" dur="1.8s" repeatCount="indefinite"/></rect>'
-        '</g>'
-        '<text x="926" y="31" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="1.2" fill="#f0f6fc">PLAY ▶</text>'
-        '<text x="24" y="224" font-size="12" fill="#8b949e">Clear empty days · Keep contribution days lit</text>'
-        '<rect x="708" y="217" width="6" height="6" rx="1" fill="#39d353"/>'
-        '<text x="720" y="224" font-size="10.5" fill="#8b949e">PLASMA</text>'
-        '<rect x="782" y="217" width="6" height="6" rx="1" fill="#58a6ff"/>'
-        '<text x="794" y="224" font-size="10.5" fill="#8b949e">TRIPLE</text>'
-        '<rect x="856" y="217" width="6" height="6" rx="1" fill="#e3b341"/>'
-        '<text x="868" y="224" font-size="10.5" fill="#8b949e">OVERDRIVE</text>'
-        '</g>'
+        f'<rect width="1000" height="{height}" fill="url(#bg)"/>'
+        f'{_starfield(seed, height)}'
+        f'<rect width="1000" height="{height}" fill="url(#crt)"/>'
+        f'<rect x="0" y="-36" width="1000" height="36" fill="url(#sweep)">'
+        f'<animateTransform attributeName="transform" type="translate" from="0 0" to="0 {height + 36}" '
+        f'dur="7.5s" repeatCount="indefinite"/></rect>'
+        f'<line x1="68" y1="18" x2="68" y2="{height - 18}" stroke="#30363d" stroke-opacity="0.9" '
+        f'stroke-width="1" stroke-dasharray="3 5"/>'
     )
 
     route = list(firing_route(cells, seed))
@@ -291,7 +304,7 @@ def arcade_preview(path, cells, seed):
             motion.append((fired, ship_row))
         previous_shot = fired
 
-        ship_y = 69.5 + ship_row * 19
+        ship_y = y_base + 6.5 + ship_row * 19
         if mode == "overdrive":
             max_col = max(targets)
             end_x = 79 + max_col * 16 + 10
@@ -306,7 +319,7 @@ def arcade_preview(path, cells, seed):
         elif mode == "triple":
             for target_row, col in targets:
                 tx = 79 + col * 16
-                ty = 69.5 + target_row * 19
+                ty = y_base + 6.5 + target_row * 19
                 dist = ((tx - 54) ** 2 + (ty - ship_y) ** 2) ** 0.5
                 flight = max(0.08, dist / 460)
                 hit_t = fired + flight
@@ -316,7 +329,7 @@ def arcade_preview(path, cells, seed):
         else:
             target_row, col = targets[0]
             tx = 79 + col * 16
-            ty = 69.5 + target_row * 19
+            ty = y_base + 6.5 + target_row * 19
             flight = max(0.08, (tx - 54) / 480)
             hit_t = fired + flight
             hits[col, target_row] = (hit_t, "plasma")
@@ -386,7 +399,7 @@ def arcade_preview(path, cells, seed):
     explosion_parts = []
     reset_t = hold_end / total_dur
     for col, row, count, level in cells:
-        x, y = 79 + col * 16, 63 + row * 19
+        x, y = 79 + col * 16, y_base + row * 19
         hit_info = hits.get((col, row))
         if level == 0:
             if hit_info is not None:
@@ -425,22 +438,23 @@ def arcade_preview(path, cells, seed):
     else:
         ship_anim = '<set attributeName="transform" to="translate(0 57)"/>'
 
+    sy0 = y_base + 6.5
     ship_layer = (
         f'<g>'
         f'{ship_anim}'
-        '<path d="M23 66.5L10 69.5L23 72.5Z" fill="url(#flame)" filter="url(#glw)">'
-        '<animate attributeName="opacity" values="0.6;1;0.72;0.95" dur="0.26s" repeatCount="indefinite"/>'
-        '</path>'
-        '<path d="M20 58L32 63L26 65L18 61Z" fill="#39d353" opacity="0.92"/>'
-        '<path d="M20 81L32 76L26 74L18 78Z" fill="#39d353" opacity="0.92"/>'
-        '<path d="M22 61L54 69.5L22 78L29 69.5Z" fill="url(#hull)" stroke="#f0f6fc" stroke-opacity="0.55" stroke-width="0.7" filter="url(#glw)"/>'
-        '<rect x="33" y="67.7" width="9" height="3.6" rx="1" fill="#0d1117" stroke="#58a6ff" stroke-width="0.9"/>'
-        '<rect x="35.5" y="68.5" width="4.5" height="1.5" fill="#f0f6fc" opacity="0.9"/>'
-        '</g>'
+        f'<path d="M23 {sy0 - 3}L10 {sy0}L23 {sy0 + 3}Z" fill="url(#flame)" filter="url(#glw)">'
+        f'<animate attributeName="opacity" values="0.6;1;0.72;0.95" dur="0.26s" repeatCount="indefinite"/>'
+        f'</path>'
+        f'<path d="M20 {sy0 - 11.5}L32 {sy0 - 6.5}L26 {sy0 - 4.5}L18 {sy0 - 8.5}Z" fill="#39d353" opacity="0.92"/>'
+        f'<path d="M20 {sy0 + 11.5}L32 {sy0 + 6.5}L26 {sy0 + 4.5}L18 {sy0 + 8.5}Z" fill="#39d353" opacity="0.92"/>'
+        f'<path d="M22 {sy0 - 8.5}L54 {sy0}L22 {sy0 + 8.5}L29 {sy0}Z" fill="url(#hull)" stroke="#f0f6fc" stroke-opacity="0.55" stroke-width="0.7" filter="url(#glw)"/>'
+        f'<rect x="33" y="{sy0 - 1.8}" width="9" height="3.6" rx="1" fill="#0d1117" stroke="#58a6ff" stroke-width="0.9"/>'
+        f'<rect x="35.5" y="{sy0 - 1.0}" width="4.5" height="1.5" fill="#f0f6fc" opacity="0.9"/>'
+        f'</g>'
     )
 
-    scanlines_overlay = '<rect width="1000" height="244" fill="url(#scan)"/>'
-    border = '<rect x="1" y="1" width="998" height="242" rx="13" fill="none" stroke="url(#brd)" stroke-width="1.2"/>'
+    scanlines_overlay = f'<rect width="1000" height="{height}" fill="url(#scan)"/>'
+    border = f'<rect x="1" y="1" width="998" height="{height - 2}" rx="13" fill="none" stroke="url(#brd)" stroke-width="1.2"/>'
     scene = (
         f'<g clip-path="url(#f)">'
         f'{bg_layer}'
@@ -448,11 +462,10 @@ def arcade_preview(path, cells, seed):
         f'{"".join(projectiles)}'
         f'{"".join(explosion_parts)}'
         f'{ship_layer}'
-        f'{hud_layer}'
         f'{scanlines_overlay}'
         f'</g>{border}'
     )
-    write_svg(path, 1000, 244, "Gaming preview", scene, defs=defs, raw=True)
+    write_svg(path, 1000, height, "Gaming preview", scene, defs=defs, raw=True)
 
 
 def generate(root, login, start, today):
@@ -474,6 +487,7 @@ def generate(root, login, start, today):
     payload = {"asOf": str(today), "cells": cells, "counterUrl": counter_url}
     (root / "docs" / "contributions.json").write_text(json.dumps(payload) + "\n", encoding="utf-8")
     arcade_preview(root / "assets" / "contribution-arcade.svg", cells, str(today))
+    arcade_play_button(root / "assets" / "arcade-play-button.svg")
     badge = root / "assets" / "arcade-visitors.svg"
     if counter_url:
         try:
