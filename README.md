@@ -75,6 +75,6 @@ I build and explore projects in robotics, CAD and motion control. My projects sp
 </p>
 <!-- VISITORS:START -->
 <p align="center">
-  <img src="https://komarev.com/ghpvc/?username=saidnuman&amp;label=Profil+G%C3%B6r%C3%BCnt%C3%BClenme&amp;color=142838&amp;style=for-the-badge" alt="Profil Görüntülenme" />
+  <img src="https://komarev.com/ghpvc/?username=saidnuman&amp;label=&amp;color=142838&amp;style=flat-square" alt="Profil Görüntülenme" />
 </p>
 <!-- VISITORS:END -->
