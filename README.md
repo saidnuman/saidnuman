@@ -74,9 +74,5 @@ I build and explore projects in robotics, CAD and motion control. My projects sp
   <a href="https://saidnuman.github.io/saidnuman/"><img src="./assets/arcade-play-button.svg" height="42" alt="Play Contribution Arcade"></a>
 </p>
 <!-- VISITORS:START -->
-<!--
-<p align="center">
-  <img src="https://komarev.com/ghpvc/?username=saidnuman&amp;label=&amp;color=142838&amp;style=flat-square" alt="Profil Görüntülenme" />
-</p> 
--->
+
 <!-- VISITORS:END -->
